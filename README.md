@@ -17,9 +17,19 @@ Commandes par défaut : ZQSD pour bouger, E pour interagir, F pour les véhicule
 3. Allez dans **Settings › Pages**. Dans **Build and deployment**, choisissez **Deploy from a branch**, la branche `main` et le dossier `/ (root)`, puis **Save**.
 4. Après une ou deux minutes, le jeu est en ligne à l'adresse `https://VOTRE-PSEUDO.github.io/port-soleil-rp/`.
 
-## Ce qui ne marche que dans Claude
+## Multijoueur et vocal
 
-Le multijoueur, le vocal (dictée), les rôles admin enregistrés et les maisons partagées entre joueurs utilisent des services fournis par la page Claude du jeu. Sur GitHub Pages, le jeu tourne **en solo** : tout le reste fonctionne, et la progression est sauvegardée dans le navigateur de chaque joueur. Pour un vrai multijoueur hors de Claude, il faudrait ajouter un serveur (par exemple WebSocket avec Node.js) et un service de voix (WebRTC).
+Sur le site, le multijoueur passe par [PeerJS](https://peerjs.com) : le premier joueur connecté devient automatiquement l'hôte, les autres s'y connectent, et si l'hôte part un autre joueur prend le relais. Aucun serveur à installer.
+
+Le vocal utilise le vrai micro (WebRTC) : maintenez N pour parler aux joueurs proches (K change la portée), B pour parler à la radio, entendue à toute distance par ceux qui sont sur la même fréquence. Le navigateur demande l'autorisation du micro la première fois.
+
+Limites : les connexions sont directes entre joueurs, donc certains réseaux très fermés (entreprise, certains partages de connexion 4G) peuvent bloquer la voix ou la connexion. Les maisons et la progression restent enregistrées dans le navigateur de chaque joueur.
+
+## Admin
+
+Le panneau admin (F9) est réservé aux fondateurs listés dans `config.js`. Chaque joueur a un identifiant (Échap › menu pause). Pour devenir fondateur, ajoutez le vôtre dans `adminIds`. Le fondateur attribue ensuite les rôles (Policier, Modérateur, Admin) et les permissions depuis le panneau : ces décisions sont signées, donc les autres joueurs ne peuvent pas les falsifier.
+
+Changer `server` dans `config.js` crée une ville séparée.
 
 ## Structure
 
@@ -29,6 +39,7 @@ Le multijoueur, le vocal (dictée), les rôles admin enregistrés et les maisons
 - `js/car.js` : véhicules
 - `js/world.js` : ville, maisons, campagne, docks, intérieurs
 - `js/inv.js` : objets et inventaire
-- `js/net.js` : multijoueur, vocal, admin (actif seulement dans Claude)
+- `js/net.js` : multijoueur, vocal, admin
+- `config.js` : fondateurs et nom du serveur
 - `js/ui.js` : menus, téléphone, cartes, création, paramètres, panneau admin
 - `js/game.js` : règles, IA, entrées, boucle de jeu
