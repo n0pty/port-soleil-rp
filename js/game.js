@@ -133,7 +133,7 @@ const ACTS={
  radiot:()=>{const f=$('freq');if(f)S.radio.f=int(f.value,1,999,1);S.radio.on=S.radio.on?0:1;notify(S.radio.on?'Radio allumée · fréquence '+S.radio.f:'Radio éteinte.');if(!$('phone').hidden)renderPhone();save()},
  settab:v=>{SETTAB=v;BINDING=null;settingsModal()},bind:v=>{BINDING=v;settingsModal()},bindreset:()=>{for(const[a,,d]of ACTIONS)SET.keys[a]=d;saveSet();settingsModal()},
  crtab:v=>{CR.tab=v;renderCreator()},crdone:()=>creatorDone(),crcancel:()=>{$('creator').hidden=true;CR=null;rebuildPlayer(S.a,duty);mode='game';$('hud').hidden=false},
- start:()=>{audioInit();if(S&&!(MYUID&&isBanned(MYUID)))enterGame();else if(S)notify('Vous êtes banni de ce serveur.','bad');else openCreator(false)},newchar:()=>{audioInit();S=null;openCreator(false)},
+ start:()=>{audioInit();voiceInit();if(S&&!(MYUID&&isBanned(MYUID)))enterGame();else if(S)notify('Vous êtes banni de ce serveur.','bad');else openCreator(false)},newchar:()=>{audioInit();voiceInit();S=null;openCreator(false)},
  admtab:v=>{ADMTAB=v;adminModal()},
  adm:v=>{const[a,peer]=v.split('|'),o=PEERS.get(peer);if(!o)return;
   if(a==='goto'){if(!can('tp'))return;if(S.veh)exitVeh();P.house=null;P.x=o.x+1.5;P.z=o.z;notify('Téléporté vers '+o.name);return}
@@ -144,10 +144,10 @@ const ACTS={
   if(a==='job'&&can('jobs'))adminSend(peer,'job',$('admjob').value);
   if(a==='kick'&&can('kick'))adminSend(peer,'kick','');
   notify('Commande envoyée à '+o.name+'.','ok')},
- ban:v=>{const[id,n]=v.split('|');if(!DB||!(CANEDIT||ISOWNER)||!id)return;DB.doc('admin/config').update({banned:{[id]:{n:str(n,40),t:Date.now()}}}).then(()=>notify(n+' est banni.','ok')).catch(()=>notify('Impossible d’enregistrer le bannissement.','bad'));const o=[...PEERS.values()].find(x=>x.by===id);if(o)adminSend(o.peer,'kick','banni')},
- unban:v=>{const[id,n]=v.split('|');if(!DB||!id)return;DB.doc('admin/config').update({banned:{[id]:null}}).then(()=>notify(n+' est débanni.','ok')).catch(()=>notify('Impossible d’enregistrer.','bad'))},
- saverole:v=>{if(!DB||!(CANEDIT||ISOWNER))return;const row=document.querySelector(`[data-rid="${CSS.escape(v)}"]`);if(!row)return;const role=(row.querySelector('select[data-role]')||{}).value||'joueur',perms=[...row.querySelectorAll('input[data-perm]:checked:not(:disabled)')].map(i=>i.dataset.perm),nm=(PLAYERS[v]&&PLAYERS[v].n)||'';
-  DB.doc('admin/config').update({roles:{[v]:{role:ROLES[role]?role:'joueur',perms,name:nm}}}).then(()=>notify('Rôle enregistré.','ok')).catch(()=>notify('Impossible d’enregistrer le rôle.','bad'))},
+ ban:v=>{const[id,n]=v.split('|');if(NETMODE==='p2p'){if(id&&ISOWNER)signGrant({t:'ban',uid:id,on:1,n:str(n,40)}).then(()=>notify(n+' est banni.','ok'));const o=[...PEERS.values()].find(x=>x.by===id);if(o)adminSend(o.peer,'kick','banni');return}if(!DB||!(CANEDIT||ISOWNER)||!id)return;DB.doc('admin/config').update({banned:{[id]:{n:str(n,40),t:Date.now()}}}).then(()=>notify(n+' est banni.','ok')).catch(()=>notify('Impossible d’enregistrer le bannissement.','bad'));const o=[...PEERS.values()].find(x=>x.by===id);if(o)adminSend(o.peer,'kick','banni')},
+ unban:v=>{const[id,n]=v.split('|');if(NETMODE==='p2p'){if(id&&ISOWNER)signGrant({t:'ban',uid:id,on:0,n:str(n,40)}).then(()=>notify(n+' est débanni.','ok'));return}if(!DB||!id)return;DB.doc('admin/config').update({banned:{[id]:null}}).then(()=>notify(n+' est débanni.','ok')).catch(()=>notify('Impossible d’enregistrer.','bad'))},
+ saverole:v=>{if(NETMODE!=='p2p'&&(!DB||!(CANEDIT||ISOWNER)))return;if(NETMODE==='p2p'&&!ISOWNER)return;const row=document.querySelector(`[data-rid="${CSS.escape(v)}"]`);if(!row)return;const role=(row.querySelector('select[data-role]')||{}).value||'joueur',perms=[...row.querySelectorAll('input[data-perm]:checked:not(:disabled)')].map(i=>i.dataset.perm),nm=(PLAYERS[v]&&PLAYERS[v].n)||'';
+  (NETMODE==='p2p'?signGrant({t:'role',uid:v,role:ROLES[role]?role:'joueur',perms,n:nm}):DB.doc('admin/config').update({roles:{[v]:{role:ROLES[role]?role:'joueur',perms,name:nm}}})).then(()=>notify('Rôle enregistré.','ok')).catch(()=>notify('Impossible d’enregistrer le rôle.','bad'))},
  admself:v=>{if(v==='noclip'&&can('tp')){NOCLIP=!NOCLIP;notify(NOCLIP?'Noclip activé (Espace monte, Maj descend).':'Noclip désactivé.')}
   if(v==='tpwp'&&can('tp')){if(!WP){notify('Placez un point GPS sur la carte.');return}if(S.veh){S.veh.x=WP.x;S.veh.z=WP.z}P.house=null;P.x=WP.x;P.z=WP.z;notify('Téléporté.')}
   if(v==='heal'&&can('heal')){S.hp=100;S.faim=100;S.soif=100;coma=0}if(v==='clr'&&can('heal'))wanted=0;
@@ -297,7 +297,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;
  try{GT+=dt;dayFrame();
   if(mode==='game'&&S){if(jail<=0&&coma<=0&&!HACK&&!FROZEN&&$('invui').hidden)control(dt);else P.spd=0;needs(dt);law(dt);timers(dt);interactScan()}
   agents(dt,t);peds(dt);charsFrame(dt,t);for(const m of showroom)if(m.rotation)m.rotation.y+=dt*.4;
-  camFrame(dt,t);audioFrame(t);
+  camFrame(dt,t);audioFrame(t);voiceFrame();
   if(t-hudT>100){hudT=t;hud()}
   if(mode==='game'&&t-mapT>66){mapT=t;mini();if(!$('bigmap').hidden&&Math.floor(t/250)!==Math.floor((t-66)/250))drawBig()}
   if(t-presT>110){presT=t;pres()}
