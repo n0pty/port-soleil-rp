@@ -54,6 +54,9 @@ kbd{display:inline-block;background:var(--acc);color:#04140a;font:700 14px Rajdh
 #prog div{height:10px;background:#000a;border-radius:5px;overflow:hidden;margin-top:6px}#progb{display:block;height:100%;background:var(--gold);width:0}
 #mic{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#b3123a;padding:6px 14px;border-radius:20px;font-weight:700;font-size:14px;box-shadow:0 0 0 4px #b3123a44;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mic.r{background:#a87a00;box-shadow:0 0 0 4px #ffc83d44}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0008;pointer-events:none}
+#wep{position:fixed;right:22px;bottom:110px;background:var(--pan);padding:6px 12px;border-radius:8px;font:700 16px Rajdhani,sans-serif}
+#hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#0000 45%,#c0101a99);opacity:0}#hurt.on{animation:hurt .5s ease-out}@keyframes hurt{from{opacity:1}to{opacity:0}}
 #keysh{position:fixed;right:18px;bottom:18px;font-size:12px;color:var(--mut);text-shadow:0 1px 2px #000}
 #hotbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;transition:opacity .4s}
 #hotbar.fade{opacity:0}
@@ -170,6 +173,9 @@ table.adm{width:100%;border-collapse:collapse;font-size:14px}table.adm td,table.
  <div id="prompt" hidden></div>
  <div id="prog" hidden><span id="progt"></span><div><i id="progb"></i></div></div>
  <div id="mic" hidden></div>
+ <div id="cross" hidden></div>
+ <div id="wep" hidden></div>
+ <div id="hurt"></div>
  <div id="ann" hidden></div>
  <div id="over" hidden></div>
 </div>
@@ -189,7 +195,7 @@ table.adm{width:100%;border-collapse:collapse;font-size:14px}table.adm td,table.
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="config.js"></script>
+<script src="config.js?v=3"></script>
 <script src="js/core.js"></script>
 <script src="js/char.js"></script>
 <script src="js/car.js"></script>
