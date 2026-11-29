@@ -112,6 +112,9 @@ function pose(g,ph,amt,mode){const u=g.userData;if(!u.legs)return;const L=u.legs
  const s=Math.sin(ph)*amt,c=Math.cos(ph);
  L[0].th.rotation.x=s*.6;L[1].th.rotation.x=-s*.6;L[0].kn.rotation.x=Math.max(0,c)*amt*.95+.04;L[1].kn.rotation.x=Math.max(0,-c)*amt*.95+.04;
  if(mode==='hands'){for(const a of A){a.sh.rotation.x=-2.85;a.el.rotation.x=-.5}return}
+ if(mode==='aim'){A[1].sh.rotation.x=-1.52;A[1].el.rotation.x=0;A[0].sh.rotation.x=-1.3;A[0].sh.rotation.z=.5;A[0].el.rotation.x=-.4;return}
+ if(mode==='swing'){A[1].sh.rotation.x=-2.2;A[1].el.rotation.x=-.8;return}
+ A[0].sh.rotation.z=-.06;
  A[0].sh.rotation.x=-s*.55;A[1].sh.rotation.x=s*.55;A[0].el.rotation.x=A[1].el.rotation.x=-.15-amt*.35}
 function shoes(ft,t,m,sk){const sole=t<=1?M('#f2f2f0'):M('#1a1614');
  const foot=(mat,r=.048,l=.12)=>{const o=mesh(capG(r,l),mat,0,-.035,.04);o.rotation.x=Math.PI/2;ft.add(o);return o};
@@ -120,3 +123,10 @@ function shoes(ft,t,m,sk){const sole=t<=1?M('#f2f2f0'):M('#1a1614');
  if(t===2){ft.add(mesh(cylG(.068,.064,.26,12),m,0,.07,0));foot(m,.05,.12);ft.add(mesh(BOXG,sole,0,-.068,.04,.11,.03,.27))}
  if(t===3){foot(m,.045,.13);ft.add(mesh(BOXG,sole,0,-.068,.045,.1,.018,.27))}
  if(t===4){foot(sk,.042,.12);ft.add(mesh(BOXG,m,0,-.07,.04,.105,.022,.26));ft.add(mesh(BOXG,m,0,-.03,.07,.1,.02,.03))}}
+
+function weaponMesh(id){const g=new T.Group(),dk=SM('#202328',{metalness:.7,roughness:.4}),wd=M('#7a5230');g.position.set(0,-.3,.03);
+ if(id==='pistolet'){g.add(mesh(BOXG,dk,0,-.07,0,.035,.2,.05));g.add(mesh(BOXG,dk,0,.02,-.03,.032,.05,.1))}
+ if(id==='pompe'){const b=mesh(cylG(.018,.018,.75,8),dk,0,-.3,0);g.add(b);g.add(mesh(BOXG,wd,0,-.18,.02,.05,.16,.06));g.add(mesh(BOXG,wd,0,.12,-.02,.05,.3,.07))}
+ if(id==='batte'){const b=mesh(cylG(.045,.022,.82,10),M('#c9955a'),0,-.38,0);g.add(b)}
+ if(id==='couteau'){g.add(mesh(BOXG,M('#1b1d22'),0,-.02,0,.025,.1,.03));g.add(mesh(BOXG,SM('#d8dde3',{metalness:.9,roughness:.2}),0,-.15,0,.008,.17,.03))}
+ return g}

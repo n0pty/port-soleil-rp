@@ -15,9 +15,17 @@ const ITEMS={
  perceuse:{n:'Perceuse thermique',w:4,p:1500,d:'Pour le coffre de la banque',ill:1},
  masque:{n:'Cagoule',w:.1,p:90,uniq:1,d:'Cache votre nom aux autres'},
  coca:{n:'Feuille de coca',w:.05,p:0,d:'Se revend aux docks, la nuit de préférence',ill:1},
- sale:{n:'Argent sale',w:0,p:0,d:'À blanchir à la laverie',ill:1,money:1}
+ sale:{n:'Argent sale',w:0,p:0,d:'À blanchir à la laverie',ill:1,money:1},
+ scie:{n:'Scie circulaire',w:3,p:900,d:'Découpe les cadenas des conteneurs aux docks'},
+ pistolet:{n:'Pistolet',w:1.1,p:2800,d:'Arme de poing · munitions requises · clic droit pour viser',ill:1,wep:{t:'gun',dmg:34,rng:70,rate:.32}},
+ pompe:{n:'Fusil à pompe',w:3.4,p:7500,d:'Dévastateur à courte portée · munitions requises',ill:1,wep:{t:'gun',dmg:84,rng:30,rate:.95,spread:1}},
+ batte:{n:'Batte de baseball',w:1,p:120,d:'Arme de mêlée',wep:{t:'melee',dmg:26,rng:2.4,rate:.6}},
+ couteau:{n:'Couteau',w:.3,p:220,d:'Arme de mêlée',ill:1,wep:{t:'melee',dmg:34,rng:2.1,rate:.5}},
+ munitions:{n:'Munitions',w:.02,p:120,pack:25,d:'Boîte de 25 balles',ill:1},
+ montre:{n:'Montre de luxe',w:.1,p:0,d:'Se revend au revendeur des docks'},
+ bijoux:{n:'Bijoux',w:.2,p:0,d:'Se revend au revendeur des docks'}
 };
-const SHOPS={sup:['sandwich','burger','chips','eau','soda','cafe','biere','bandage','kit','phone','radio'],hard:['crochet','perceuse','masque','radio','bandage']};
+const SHOPS={sup:['sandwich','burger','chips','eau','soda','cafe','biere','bandage','kit','phone','radio'],hard:['crochet','scie','perceuse','masque','radio','bandage'],arm:['batte','couteau','pistolet','pompe','munitions']};
 const ICONS={
  sandwich:'<path d="M6 34 24 10 42 34Z" fill="#e8c27a"/><path d="M9 30h30l-2 4H11Z" fill="#6fbf4a"/><path d="M11 26h26l-2 4H13Z" fill="#e88a8a"/><path d="M6 34h36v5H6Z" fill="#d6a85a"/>',
  burger:'<ellipse cx="24" cy="17" rx="17" ry="9" fill="#d99a4a"/><rect x="6" y="22" width="36" height="5" rx="2" fill="#6fbf4a"/><rect x="7" y="26" width="34" height="6" rx="3" fill="#6b3a22"/><rect x="7" y="32" width="34" height="7" rx="3" fill="#d99a4a"/>',
@@ -34,6 +42,14 @@ const ICONS={
  perceuse:'<rect x="8" y="12" width="26" height="13" rx="4" fill="#e27330"/><rect x="34" y="16" width="8" height="5" fill="#9aa0a8"/><path d="M42 18h4" stroke="#ccc" stroke-width="2"/><path d="M14 25h10l-2 17h-8Z" fill="#2a2d33"/>',
  masque:'<path d="M10 22c0-12 28-12 28 0v14c0 6-28 6-28 0Z" fill="#16171a"/><rect x="14" y="21" width="20" height="6" rx="3" fill="#d9b48a"/><circle cx="19" cy="24" r="1.6" fill="#111"/><circle cx="29" cy="24" r="1.6" fill="#111"/>',
  coca:'<path d="M24 42C10 34 8 16 24 6c16 10 14 28 0 36Z" fill="#4caf50"/><path d="M24 40V10" stroke="#2e7d32" stroke-width="2"/><path d="M24 22l-7-5M24 28l7-5M24 33l-6-4" stroke="#2e7d32" stroke-width="1.5"/>',
+ pistolet:'<path d="M6 14h34v9H22l-2 4h-6l-2 14H6l3-18H6Z" fill="#2a2d33"/><rect x="36" y="16" width="6" height="4" fill="#555"/><rect x="8" y="15" width="26" height="2" fill="#5b6068"/>',
+ pompe:'<rect x="2" y="18" width="40" height="4" fill="#2a2d33"/><rect x="18" y="22" width="14" height="5" rx="2" fill="#7a5230"/><path d="M2 20h-1l-1 14h9l3-12Z" fill="#7a5230" transform="translate(2 0)"/><rect x="40" y="18" width="6" height="3" fill="#555"/>',
+ batte:'<path d="M8 42 34 10c3-3 8 1 5 5L13 46Z" fill="#c9955a"/><path d="M8 42l5 4" stroke="#333" stroke-width="4"/>',
+ couteau:'<path d="M10 38 32 12c4-2 6 0 4 4L16 42Z" fill="#d8dde3"/><rect x="4" y="36" width="14" height="6" rx="2" fill="#2a2d33" transform="rotate(-45 11 39)"/>',
+ munitions:'<rect x="8" y="16" width="32" height="24" rx="3" fill="#4a5a3a"/><g fill="#d9b44a"><rect x="12" y="8" width="5" height="12" rx="2"/><rect x="20" y="8" width="5" height="12" rx="2"/><rect x="28" y="8" width="5" height="12" rx="2"/></g>',
+ scie:'<circle cx="20" cy="28" r="13" fill="#c9ced6"/><circle cx="20" cy="28" r="4" fill="#555"/><rect x="22" y="8" width="20" height="14" rx="4" fill="#e2b13c"/><rect x="34" y="20" width="6" height="14" rx="2" fill="#2a2d33"/>',
+ montre:'<rect x="18" y="2" width="12" height="44" rx="4" fill="#8a6a2a"/><circle cx="24" cy="24" r="11" fill="#e8c45a"/><circle cx="24" cy="24" r="8" fill="#13161b"/><path d="M24 24V18M24 24l4 2" stroke="#fff" stroke-width="1.5"/>',
+ bijoux:'<path d="M8 14c8 20 24 20 32 0" stroke="#e8c45a" stroke-width="3" fill="none"/><path d="M24 30l-6 8 6 6 6-6Z" fill="#5fd3e8"/><circle cx="14" cy="22" r="2" fill="#e8c45a"/><circle cx="34" cy="22" r="2" fill="#e8c45a"/>',
  sale:'<rect x="5" y="14" width="34" height="20" rx="2" fill="#3f8f4a" transform="rotate(-8 22 24)"/><rect x="9" y="16" width="34" height="20" rx="2" fill="#4caf50"/><circle cx="26" cy="26" r="6" fill="none" stroke="#2e7d32" stroke-width="2"/><path d="M8 40 42 10" stroke="#c3262f" stroke-width="3"/>'
 };
 const icon=id=>`<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||'<rect x="10" y="10" width="28" height="28" rx="6" fill="#666"/>'}</svg>`;
@@ -72,6 +88,7 @@ function useItem(id){const it=ITEMS[id];if(!it||!has(id))return;
  if(it.use){cRemove(S.inv,id,1);const u=it.use;if(u.faim)S.faim=clamp(S.faim+u.faim,0,100);if(u.soif)S.soif=clamp(S.soif+u.soif,0,100);if(u.hp)S.hp=clamp(S.hp+u.hp,0,100);notify(it.n+' consommé.');playAnim('eat')}
  else if(id==='phone'){closeInv();togglePhone()}
  else if(id==='radio'){S.radio.on=S.radio.on?0:1;notify(S.radio.on?'Radio allumée · fréquence '+S.radio.f+' (maintenir '+keyLabel(KB('radio'))+' pour parler)':'Radio éteinte.')}
+ else if(it.wep){equip(P.weapon===id?null:id);if(!$('invui').hidden)closeInv();return}
  else if(id==='masque'){S.mask=S.mask?0:1;notify(S.mask?'Cagoule mise : votre nom est caché.':'Cagoule retirée.')}
  else{notify('Cet objet ne s’utilise pas directement.');return}
  if(!$('invui').hidden)renderInv();save()}

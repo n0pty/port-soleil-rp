@@ -77,7 +77,7 @@ scene.environment=makeEnv();
 const FR=(navigator.language||'').toLowerCase().startsWith('fr');
 const ACTIONS=[['fwd','Avancer','KeyW'],['back','Reculer','KeyS'],['left','Aller à gauche','KeyA'],['right','Aller à droite','KeyD'],['sprint','Courir','ShiftLeft'],['jump','Sauter / frein à main','Space'],
  ['interact','Interagir','KeyE'],['veh','Monter / descendre / voler un véhicule','KeyF'],['chat','Chat écrit','KeyT'],['ptt','Parler en proximité (maintenir)','KeyN'],['radio','Parler à la radio (maintenir)','KeyB'],['range','Portée de la voix','KeyK'],
- ['inv','Inventaire','Tab'],['phone','Téléphone','KeyP'],['map','Carte',FR?'Semicolon':'KeyM'],['player','Interagir avec un joueur','KeyG'],['hands','Lever les mains','KeyX'],['help','Aide','KeyH'],['admin','Panneau admin','F9']];
+ ['inv','Inventaire','Tab'],['phone','Téléphone','KeyP'],['map','Carte',FR?'Semicolon':'KeyM'],['player','Interagir avec un joueur','KeyG'],['hands','Lever les mains','KeyX'],['help','Aide','KeyH'],['admin','Panneau admin','F9'],['unlock','Afficher / cacher la souris','AltLeft'],['holster','Ranger l’arme','KeyQ']];
 let SET=LS.get('ps-rp-set',{});SET={vol:1,sens:1,shadows:true,subs:false,quality:1,...SET};SET.keys=SET.keys||{};for(const[a,,d]of ACTIONS)if(!SET.keys[a])SET.keys[a]=d;
 const saveSet=()=>LS.set('ps-rp-set',SET);
 let LAYOUT=null;try{if(navigator.keyboard&&navigator.keyboard.getLayoutMap)navigator.keyboard.getLayoutMap().then(m=>{LAYOUT=m}).catch(()=>{})}catch(e){}

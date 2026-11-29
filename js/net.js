@@ -30,6 +30,9 @@ function peerUpd(p){const pr=p.presence||{};if(pr.v!==2)return;let o=PEERS.get(p
  handle('c',pr.cf?[pr.cf]:[],e=>{if(e.p===ME&&mode==='game'&&wanted>0&&Math.hypot(o.x-P.x,o.z-P.z)<8){notify(o.name+' vous passe les menottes.','bad');arrest()}});
  handle('g',pr.g?[pr.g]:[],e=>{if(e.p!==ME||!S)return;const amt=int(e.amt,1,1e7,0);if(!amt)return;if(e.item&&ITEMS[e.item]){const got=cAdd(S.inv,e.item,amt);notify(`${o.name} vous donne ${ITEMS[e.item].money?fmt(got):got+' × '+ITEMS[e.item].n}.`,'ok')}else{S.cash+=amt;notify(`${o.name} vous donne ${fmt(amt)}.`,'ok')}save()});
  if(NETMODE==='p2p'){if(Array.isArray(pr.ac))for(const e of pr.ac.slice(-4)){const k='s'+str(e&&e.s,200);if(!e||o.seen[k])continue;o.seen[k]=1;if(o.first)continue;verifyObj(e).then(v=>{if(v&&v.o&&Date.now()-num(v.o.ts,0)<120000)adminRecv(o,v.o,v.id)})}}else handle('a',pr.ac,e=>adminRecv(o,e,o.by));
+ handle('h',pr.hit,e=>{if(e.p!==ME||!S||mode!=='game'||Math.hypot(o.x-P.x,o.z-P.z)>90)return;S.hp-=int(e.d,1,100,0);hurtFlash();if(S.hp<=0&&coma<=0){S.hp=0;goComa();notify('Abattu par '+o.name+'.','bad')}});
+ o.wp=ITEMS[pr.wp]&&ITEMS[pr.wp].wep?pr.wp:'';o.am=int(pr.am,0,1,0);const sh=int(pr.sh,0,1e9,0);if(o.shN!=null&&sh>o.shN&&!o.first&&S&&mode==='game'){const d=Math.hypot(o.x-P.x,o.z-P.z);if(d<140)gunSound(clamp(1-d/140,.1,1))}o.shN=sh;
+ o.rd=pr.rd&&typeof pr.rd==='object'?{p:str(pr.rd.p,64),s:int(pr.rd.s,1,3,1)}:null;
  if(o.first)o.first=false;netLabel()}
 function peerMsg(o,m){if(!S||mode!=='game')return;const ch=['l','o','me','do'].includes(m.ch)?m.ch:'l',txt=str(m.txt,160),nm=str(m.n,40)||o.name;if(!txt)return;const d=Math.hypot(o.x-P.x,o.z-P.z);
  if(ch!=='o'&&d>30)return;addChat(nm,txt,ch);if(ch!=='o')bubble(o,ch==='me'?'* '+txt:txt)}
@@ -69,7 +72,7 @@ function announce(t,by){const el=$('ann');el.innerHTML='';el.append(document.cre
 /* ---------- Présence ---------- */
 function pres(){if(!ROOM||mode!=='game'||!S)return;const V=S.veh;
  const o={v:2,n:S.mask?'Individu masqué':myName(),a:S.a,u:duty?1:0,x:+(V?V.x:P.x).toFixed(2),z:+(V?V.z:P.z).toFixed(2),r:+(V?V.r:P.r).toFixed(2),mv:P.spd>5?2:P.spd>0?1:0,w:wanted,j:S.job,hu:P.hands?1:0,cm:coma>0?1:0,
-  c:V?{m:V.m.id,k:V.col}:null,m:S.out||null,vq:S.vq||null,tw:S.twOut||null,cf:S.cfOut||null,g:S.gOut||null,ac:S.ac||null,tk:pttHeld||'',tf:S.radio.f,rg:VRANGE,hs:P.house?P.house.id:''};
+  c:V?{m:V.m.id,k:V.col}:null,m:S.out||null,vq:S.vq||null,tw:S.twOut||null,cf:S.cfOut||null,g:S.gOut||null,ac:S.ac||null,tk:pttHeld||'',tf:S.radio.f,rg:VRANGE,hs:P.house?P.house.id:'',wp:P.weapon||'',am:AIM?1:0,sh:S.shots||0,hit:S.hitOut||null,rd:P.ride?{p:P.ride.peer,s:P.ride.seat}:null};
  if(NETMODE==='p2p'){o.id=MYUID||'';P2P.tick++;if(P2P.tick%30===0){const g=Object.values(GRANT).map(x=>x.g).slice(0,40);if(g.length)o.gr=g}}
  ROOM.presence(o).catch(()=>{})}
 /* ---------- Connexions ---------- */
