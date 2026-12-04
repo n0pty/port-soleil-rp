@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Port-Soleil RP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
@@ -25,18 +25,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #stars{font-size:26px;letter-spacing:2px;color:#ffffff30;line-height:1.1}#stars b{color:#fff;font-weight:400}#stars.blink b{animation:bl .6s steps(2) infinite}
 @keyframes bl{50%{color:#ff6b6b}}
 #net{font-size:12px;color:var(--mut);margin-top:2px}
-#chat{position:fixed;top:14px;left:16px;width:min(460px,60vw)}
+#chat{position:fixed;top:262px;left:16px;width:min(460px,60vw)}
 #feed{display:flex;flex-direction:column;gap:2px;max-height:34vh;overflow:hidden;font-size:14px;text-shadow:0 1px 3px #000}
 #feed div{background:#0008;padding:3px 8px;border-radius:6px;transition:opacity .6s;width:fit-content;max-width:100%;overflow-wrap:anywhere}
 #feed div.old{opacity:0}#chat.open #feed div.old{opacity:1}#chat.open #feed{overflow:auto}
 #feed .t{font-weight:700;margin-right:6px;font-size:12px;padding:1px 5px;border-radius:4px}
 .t.r{background:#1f8a4c}.t.o{background:#45505c}.t.l{background:#2c5e9e}.t.v{background:#7d3c98}.me{color:#d6a8ff;font-style:italic}.do{color:#ffd28a;font-style:italic}.sys{color:#ffd166}
 #chatf input{width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#000b;color:var(--ink);font:inherit;font-size:16px}
-#notes{position:fixed;left:16px;bottom:270px;display:flex;flex-direction:column-reverse;gap:6px;width:min(330px,70vw);pointer-events:none}
+#notes{position:fixed;left:16px;bottom:16px;display:flex;flex-direction:column-reverse;gap:6px;width:min(330px,70vw);pointer-events:none}
 #notes div{background:var(--pan);border-left:4px solid var(--blue);padding:8px 11px;border-radius:6px;font-size:14px;animation:ni .25s ease-out;box-shadow:0 6px 20px #0008}
 #notes .ok{border-color:var(--acc)}#notes .bad{border-color:var(--red)}
 @keyframes ni{from{transform:translateX(-20px);opacity:0}}
-#mapw{position:fixed;left:16px;bottom:16px;width:236px}
+#mapw{position:fixed;left:16px;top:14px;width:236px}
 #mini{width:236px;height:180px;border-radius:10px;display:block;border:2px solid #000a;box-shadow:0 6px 20px #0009;background:#24402a}
 #bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px}
 #bars div{height:9px;background:#000a;border-radius:4px;overflow:hidden;position:relative}#bars i{position:absolute;inset:0 auto 0 0;transition:width .3s}
@@ -157,6 +157,21 @@ table.adm{width:100%;border-collapse:collapse;font-size:14px}table.adm td,table.
  #phone{right:8px;bottom:8px;width:min(300px,calc(100vw - 16px))}
  #hotbar .slot{width:48px;height:48px}
 }
+/* Tactile */
+#touch{position:fixed;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none}
+#joy{position:fixed;left:24px;bottom:24px;width:150px;height:150px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff30;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:#ffffff55;box-shadow:0 4px 12px #0008}
+#tbtn{position:fixed;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(4,58px);gap:8px;pointer-events:auto}
+#tbtn button,#tbar button{width:58px;height:58px;border-radius:50%;border:2px solid #ffffff35;background:#0d131bb8;color:#fff;font:700 13px/1.05 Rajdhani,Inter,sans-serif;touch-action:none;padding:0}
+#tbtn button.on{background:var(--acc);color:#04140a}#tbtn .big{background:#a51d2dcc}
+#tbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}#tbar button{width:46px;height:46px;border-radius:12px}
+#rot{position:fixed;inset:0;background:#05080cf0;display:grid;place-items:center;text-align:center;padding:24px;font:700 22px Rajdhani;z-index:90}
+body.touch #keysh{display:none}
+body.touch #speedo{bottom:230px}body.touch #wep{bottom:300px}body.touch #prompt{bottom:190px;font-size:14px}body.touch #prog{bottom:240px}
+body.touch #hotbar{bottom:14px;left:calc(50% - 40px)}body.touch #hotbar.fade{opacity:.85}
+body.touch #notes{left:50%;transform:translateX(-50%);bottom:auto;top:70px;width:min(320px,42vw)}
+body.touch #chat{top:170px;width:min(300px,34vw)}body.touch #feed{max-height:18vh;font-size:12px}body.touch #voicew{display:none}
+body.touch #mini{width:150px;height:110px}body.touch #mapw{width:150px}
 @media(prefers-reduced-motion:reduce){#notes div{animation:none}#stars.blink b{animation:none}}
 </style></head><body>
 <canvas id="c" tabindex="0"></canvas>
@@ -176,6 +191,14 @@ table.adm{width:100%;border-collapse:collapse;font-size:14px}table.adm td,table.
  <div id="cross" hidden></div>
  <div id="wep" hidden></div>
  <div id="hurt"></div>
+ <div id="touch" hidden>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="tbar"><button data-tk="menu" aria-label="Menu">Menu</button><button data-tk="map" aria-label="Carte">Carte</button><button data-tk="phone" aria-label="Téléphone">Tél</button><button data-tk="chat" aria-label="Chat">Chat</button></div>
+  <div id="tbtn"><button data-tk="ptt" aria-label="Parler">Parler</button><button data-tk="radio" aria-label="Radio">Radio</button><button data-tk="inv" aria-label="Inventaire">Sac</button><button data-tk="player" aria-label="Joueur">Joueur</button>
+   <button data-tk="aim" aria-label="Viser">Viser</button><button data-tk="fire" class="big" aria-label="Tirer">Tir</button><button data-tk="sprint" aria-label="Courir">Courir</button><button data-tk="jump" aria-label="Sauter">Saut</button>
+   <button data-tk="hands" aria-label="Mains">Mains</button><button data-tk="holster" aria-label="Ranger">Ranger</button><button data-tk="veh" id="tk-veh" aria-label="Véhicule">F</button><button data-tk="interact" id="tk-int" aria-label="Interagir">E</button></div>
+ </div>
+ <div id="rot" hidden>Tournez votre téléphone en mode paysage pour jouer.</div>
  <div id="ann" hidden></div>
  <div id="over" hidden></div>
 </div>
@@ -183,7 +206,7 @@ table.adm{width:100%;border-collapse:collapse;font-size:14px}table.adm td,table.
 <div id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"><header><h2 id="mt"></h2><button class="x" data-act="close" aria-label="Fermer">×</button></header><div id="mb"></div></div></div>
 <div id="phone" hidden><div class="bar"><span id="phclock"></span><span>Port-Soleil Mobile</span></div><div id="pb"></div></div>
 <div id="bigmap" hidden><canvas id="bigc" width="1000" height="1000"></canvas><p>Cliquez pour placer un point GPS · Échap pour fermer</p></div>
-<div id="invui" hidden><div class="invwrap">
+<div id="invui" hidden><button class="x" data-act="invclose" aria-label="Fermer l’inventaire" style="position:fixed;top:8px;right:8px;z-index:5;background:#0d131bcc">×</button><div class="invwrap">
  <section class="ipanel"><header><b>Poches</b><span id="iw"></span></header><div class="wbar"><i id="iwb"></i></div><div class="grid" id="g-p"></div></section>
  <section class="imid"><div class="who" id="iwho"></div><label for="iqty" style="margin:0">Quantité (0 = tout)</label><input id="iqty" type="number" min="0" value="0" inputmode="numeric"><div class="drop" data-drop="use">Utiliser</div><div class="drop" data-drop="give">Donner au joueur proche</div><div class="money"><span>Liquide</span><b id="icash"></b></div><p class="note">Glissez un objet d’une case à l’autre. Clic droit ou double-clic pour utiliser. Les cases 1 à 5 sont vos raccourcis.</p><button class="btn" data-act="invclose">Fermer</button></section>
  <section class="ipanel" id="ip2"><header><b id="i2t"></b><span id="iw2"></span></header><div class="wbar"><i id="iwb2"></i></div><div class="grid" id="g-o"></div></section>
