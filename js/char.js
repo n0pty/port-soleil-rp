@@ -113,6 +113,7 @@ function pose(g,ph,amt,mode){const u=g.userData;if(!u.legs)return;const L=u.legs
  L[0].th.rotation.x=s*.6;L[1].th.rotation.x=-s*.6;L[0].kn.rotation.x=Math.max(0,c)*amt*.95+.04;L[1].kn.rotation.x=Math.max(0,-c)*amt*.95+.04;
  if(mode==='hands'){for(const a of A){a.sh.rotation.x=-2.85;a.el.rotation.x=-.5}return}
  if(mode==='aim'){A[1].sh.rotation.x=-1.52;A[1].el.rotation.x=0;A[0].sh.rotation.x=-1.3;A[0].sh.rotation.z=.5;A[0].el.rotation.x=-.4;return}
+ if(mode==='crouch'){for(const l of L){l.th.rotation.x=-1.35;l.kn.rotation.x=2.2}const p=Math.sin(ph)*.25;A[0].sh.rotation.x=-.75+p;A[1].sh.rotation.x=-.75-p;A[0].el.rotation.x=A[1].el.rotation.x=-.5;return}
  if(mode==='swing'){A[1].sh.rotation.x=-2.2;A[1].el.rotation.x=-.8;return}
  A[0].sh.rotation.z=-.06;
  A[0].sh.rotation.x=-s*.55;A[1].sh.rotation.x=s*.55;A[0].el.rotation.x=A[1].el.rotation.x=-.15-amt*.35}

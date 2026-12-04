@@ -72,7 +72,7 @@ async function buyHouse(h){if(ownsHouse(h))return;if(HOUSES.some(ownsHouse)){not
 function enterHouse(h){if(!ownsHouse(h))return;buildInterior(h);if(S.veh)exitVeh();P.house=h;P.x=h.spawn.x;P.z=h.spawn.z;P.r=h.spawn.r;P.y=0;CY=P.r;closeModal();notify('Bienvenue chez vous.')}
 function exitHouse(){const h=P.house;if(!h)return;P.house=null;P.x=h.x;P.z=h.z+h.face*1.2;P.r=h.face>0?0:Math.PI;P.y=slabY(P.x,P.z);CY=P.r}
 /* ---------- Activités illégales ---------- */
-function harvest(){ACT={t:0,dur:4,label:'Récolte des feuilles…',cond:()=>!S.veh&&inField(P.x,P.z),fail:'Récolte interrompue.',done:()=>{const n=cAdd(S.inv,'coca',ri(2,4));if(!n){notify('Vos poches sont pleines.','bad');return}notify(`+${n} feuilles de coca`,'ok');if(Math.random()<.08)addWanted(1,'Un fermier a appelé la police !');save()}}}
+function harvest(){const hx=P.x,hz=P.z;P.autoH=null;P.hands=false;ACT={t:0,dur:4,crouch:1,label:'Récolte en cours (bougez pour arrêter)',cond:()=>!S.veh&&inField(P.x,P.z)&&Math.hypot(P.x-hx,P.z-hz)<.3,fail:'Récolte arrêtée.',done:()=>{const n=cAdd(S.inv,'coca',ri(2,4));if(!n){notify('Vos poches sont pleines.','bad');return}notify(`+${n} feuilles de coca`,'ok');if(Math.random()<.08)addWanted(1,'Un fermier a appelé la police !');save();P.autoH={x:hx,z:hz,t:.8}}}}
 const DPRICE=()=>({coca:NIGHT>.5?110:85,montre:NIGHT>.5?520:450,bijoux:NIGHT>.5?340:300});
 function sellCoca(){const pr=DPRICE();let any=0;for(const id in pr)any+=cCount(S.inv,id);if(!any)return;closeModal();
  ACT={t:0,dur:6,label:'Transaction en cours…',cond:()=>!S.veh&&Math.hypot(DEALER.x-P.x,DEALER.z-P.z)<5,fail:'Le revendeur s’est méfié.',done:()=>{let tot=0;for(const id in pr){const k=cRemove(S.inv,id,1e9);tot+=k*pr[id]}cAdd(S.inv,'sale',tot);notify(`Vendu pour ${fmt(tot)} d’argent sale.`,'ok');if(Math.random()<(NIGHT>.5?.15:.3))addWanted(1,'Une patrouille vous a repéré !');save()}}}
@@ -248,6 +248,7 @@ function timers(dt){if(ACT){if(!ACT.cond()){notify(ACT.fail||'Action annulée.',
  if(HACK){HACK.t-=dt;if(HACK.t<=0)hackFail()}
  if(jail>0){const j=PLACE.pol.jail;jail-=dt;P.x=j.x;P.z=j.z;if(jail<=0){jail=0;P.z=j.z+5;notify('Vous êtes libéré. Tenez-vous à carreau.','ok')}}
  if(coma>0){coma-=dt;if(coma<=0){coma=0;respawnHosp()}}
+ if(P.autoH&&!ACT){if(S.veh||Math.hypot(P.x-P.autoH.x,P.z-P.autoH.z)>.3)P.autoH=null;else if((P.autoH.t-=dt)<=0)harvest()}
  if(P.animT>0)P.animT-=dt;if(P.cd>0)P.cd-=dt;if(P.swing>0)P.swing-=dt;if(P.weapon&&!has(P.weapon))equip(null);if(S.veh&&AIM)AIM=false;
  if(WP&&!MISSION&&!P.house&&Math.hypot(WP.x-P.x,WP.z-P.z)<12){WP=null;notify('Vous êtes arrivé.')}}
 function dayFrame(){const h=(GT/60)%24,day=clamp(Math.sin((h-6)/12*Math.PI)*1.6+.2,0,1);NIGHT=1-day;
@@ -269,13 +270,13 @@ function camFrame(dt,t){
 function charsFrame(dt,t){if(P.mesh){const V=S&&S.veh;
   if(P.ride){const o=PEERS.get(P.ride.peer);if(o&&o.carM&&o.carM.moto){P.mesh.position.set(P.x,slabY(P.x,P.z)+.4,P.z);P.mesh.rotation.set(0,P.r,0);pose(P.mesh,0,0,'seat')}}
   else if(V&&V.m.moto){const s=V.mesh.userData.seat;P.mesh.position.set(V.x+Math.sin(V.r)*s.z,slabY(V.x,V.z)+s.y-.55,V.z+Math.cos(V.r)*s.z);P.mesh.rotation.set(0,V.r,0);pose(P.mesh,0,0,'seat')}
-  else{P.mesh.position.set(P.x,P.y,P.z);P.mesh.rotation.y=P.r;if(P.spd>0)P.ph+=dt*P.spd*2.6;pose(P.mesh,P.ph,P.spd>0?(P.spd>5?1:.7):0,P.hands?'hands':P.swing>0?'swing':AIM&&P.weapon&&ITEMS[P.weapon].wep.t==='gun'?'aim':null);
+  else{P.mesh.position.set(P.x,P.y,P.z);P.mesh.rotation.y=P.r;if(P.spd>0)P.ph+=dt*P.spd*2.6;const cr=ACT&&ACT.crouch;P.ph+=cr?dt*6:0;pose(P.mesh,P.ph,P.spd>0?(P.spd>5?1:.7):0,cr?'crouch':P.hands?'hands':P.swing>0?'swing':AIM&&P.weapon&&ITEMS[P.weapon].wep.t==='gun'?'aim':null);
    if(P.animT>0){const a=P.mesh.userData.arms[1];a.sh.rotation.x=-1.9;a.el.rotation.x=-1.6}
-   if(coma>0){P.mesh.rotation.x=-Math.PI/2;P.mesh.position.y=P.y+.25}else P.mesh.rotation.x=0}}
+   if(coma>0){P.mesh.rotation.x=-Math.PI/2;P.mesh.position.y=P.y+.25}else{P.mesh.rotation.x=0;if(cr)P.mesh.position.y=P.y-.34}}}
  PEERS.forEach(o=>{const kk=Math.min(1,dt*8);o.x=lerp(o.x,o.tx,kk);o.z=lerp(o.z,o.tz,kk);o.r=angLerp(o.r,o.tr,kk);o.root.position.set(o.x,o.hs?0:slabY(o.x,o.z),o.z);
   if(o.ch){if(o.wpK!==o.wp){o.wpK=o.wp;if(o.wm&&o.wm.parent)o.wm.parent.remove(o.wm);o.wm=null;if(o.wp){o.wm=weaponMesh(o.wp);o.ch.userData.arms[1].el.add(o.wm)}}
    const rp=o.rd&&(o.rd.p===ME?(S&&S.veh):PEERS.get(o.rd.p)),rmoto=o.rd&&rp&&((rp.m&&rp.m.moto)||(rp.carM&&rp.carM.moto));
-   const moto=o.car&&o.carM&&o.carM.moto;o.ch.visible=(!o.car||moto)&&(!o.rd||rmoto);o.ch.rotation.set(o.coma?-Math.PI/2:0,o.r,0);if(moto){o.ch.position.set(Math.sin(o.r)*-.15,.4,Math.cos(o.r)*-.15);pose(o.ch,0,0,'seat')}else{o.ch.position.set(0,o.coma?.25:0,0);o.ph+=dt*(o.mv===2?16:o.mv?9:0);pose(o.ch,o.ph,o.mv?(o.mv===2?1:.75):0,o.hu?'hands':o.am?'aim':null);if(rmoto){o.ch.position.y=.4;pose(o.ch,0,0,'seat')}}}
+   const moto=o.car&&o.carM&&o.carM.moto;o.ch.visible=(!o.car||moto)&&(!o.rd||rmoto);o.ch.rotation.set(o.coma?-Math.PI/2:0,o.r,0);if(moto){o.ch.position.set(Math.sin(o.r)*-.15,.4,Math.cos(o.r)*-.15);pose(o.ch,0,0,'seat')}else{o.ch.position.set(0,o.coma?.25:0,0);o.ph+=dt*(o.mv===2?16:o.mv?9:0);if(o.cr){o.ph+=dt*6;o.ch.position.y=-.34}pose(o.ch,o.ph,o.mv?(o.mv===2?1:.75):0,o.cr?'crouch':o.hu?'hands':o.am?'aim':null);if(rmoto){o.ch.position.y=.4;pose(o.ch,0,0,'seat')}}}
   if(o.car)o.car.rotation.y=o.r;
   const d=Math.hypot(o.x-P.x,o.z-P.z);if(o.tag){o.tag.visible=d<35;o.tag.position.y=o.car?2.6:2.3}if(o.spk){o.spk.visible=d<35&&!!o.tk&&(o.tk==='p'||(radioOk()&&o.tf===S.radio.f));o.spk.position.y=o.car?2.9:2.62}});
  const now=performance.now();for(let i=BUB.length-1;i>=0;i--){const b=BUB[i];if(now>b.until){scene.remove(b.s);BUB.splice(i,1);continue}const e=b.ent;if(e===P){const V=S&&S.veh;b.s.position.set(V?V.x:P.x,(V?1.6:P.y)+2.75,V?V.z:P.z)}else b.s.position.set(e.x,(e.car?.8:0)+2.85,e.z)}
