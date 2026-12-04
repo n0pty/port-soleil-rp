@@ -385,7 +385,7 @@ function nearPeerCar(r){let b=null,bd=r;PEERS.forEach(o=>{if(!o.car||o.hs)return
 
 /* ===================== Commandes tactiles (téléphone, tablette) ===================== */
 const JOY={x:0,y:0,run:false};
-if(TOUCH){document.body.classList.add('touch');
+function enableTouch(){if(enableTouch.done)return;enableTouch.done=1;TOUCH=true;document.body.classList.add('touch');
  const joy=$('joy'),knob=$('knob');let jid=null;
  const jmove=e=>{const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;let dx=(e.clientX-cx)/R,dy=(e.clientY-cy)/R;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}JOY.x=dx;JOY.y=dy;knob.style.transform=`translate(${dx*R*.6}px,${dy*R*.6}px)`};
  joy.addEventListener('pointerdown',e=>{jid=e.pointerId;try{joy.setPointerCapture(jid)}catch(_){}jmove(e)});
@@ -403,3 +403,6 @@ if(TOUCH){document.body.classList.add('touch');
   document.querySelector('[data-tk=sprint]').classList.toggle('on',JOY.run);document.querySelector('[data-tk=aim]').classList.toggle('on',AIM);document.querySelector('[data-tk=hands]').classList.toggle('on',!!P.hands);
   const w=P.weapon&&ITEMS[P.weapon];document.querySelector('[data-tk=fire]').hidden=!w;document.querySelector('[data-tk=aim]').hidden=!(w&&w.wep.t==='gun');document.querySelector('[data-tk=holster]').hidden=!w;
   if(!$('hotbar').children.length)hotbar(1e9);$('hotbar').classList.remove('fade')},250)}
+if(TOUCH)enableTouch();
+// shortcut: some tablets report a mouse-like pointer, so the first real touch turns the touch controls on
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')enableTouch()},true);
