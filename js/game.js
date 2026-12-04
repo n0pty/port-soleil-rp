@@ -200,7 +200,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();CD=clamp(CD+e.deltaY*.008,2.2
 const k=c=>keys[SET.keys[c]]?1:0;
 function control(dt){
  if(P.ride)return rideFrame();
- if(S.veh){const V=S.veh,m=V.m,thr=k('fwd')||keys.ArrowUp,br=k('back')||keys.ArrowDown,st=((k('left')||keys.ArrowLeft)?1:0)-((k('right')||keys.ArrowRight)?1:0),hb=k('jump');
+ if(S.veh){const V=S.veh,m=V.m,thr=k('fwd')||keys.ArrowUp||JOY.y<-.3,br=k('back')||keys.ArrowDown||JOY.y>.3,st=clamp(((k('left')||keys.ArrowLeft)?1:0)-((k('right')||keys.ArrowRight)?1:0)-JOY.x,-1,1),hb=k('jump');
   if(thr)V.v+=m.acc*dt*(V.v<0?2.5:1);if(br){if(V.v>.5)V.v-=m.acc*2*dt;else V.v-=m.acc*.6*dt}if(!thr&&!br)V.v*=1-.5*dt;if(hb)V.v*=1-2.5*dt;
   V.v=clamp(V.v,-m.vmax*.3,m.vmax);const sf=clamp(Math.abs(V.v)/6,0,1)*Math.sign(V.v);V.steer=lerp(V.steer||0,st*.5,Math.min(1,dt*8));
   V.r+=st*m.turn*dt*sf/(1+Math.abs(V.v)*.012)*(hb?1.6:1);V.x+=Math.sin(V.r)*V.v*dt;V.z+=Math.cos(V.r)*V.v*dt;
@@ -208,8 +208,8 @@ function control(dt){
   for(const o of VEH){if(o===V)continue;const dx=V.x-o.x,dz=V.z-o.z,d=Math.hypot(dx,dz);if(d<3.4&&d>.01){const p=(3.4-d)/2;V.x+=dx/d*p;V.z+=dz/d*p;o.x-=dx/d*p;o.z-=dz/d*p;if(Math.abs(V.v)>6)o.v+=V.v*.3;V.v*=.55;if(o.ag)o.ag.blk=2}}
   if(Math.abs(V.v)>5)for(const p of PEDS){if(p.down)continue;if(Math.hypot(p.x-V.x,p.z-V.z)<1.9){p.down=15;addWanted(wanted?0:1,'Délit de fuite !')}}
   P.x=V.x;P.z=V.z;P.spd=0;return}
- const f=[Math.sin(CY),Math.cos(CY)],rt=[-Math.cos(CY),Math.sin(CY)],fw=(k('fwd')||keys.ArrowUp?1:0)-(k('back')||keys.ArrowDown?1:0),sd=(k('right')||keys.ArrowRight?1:0)-(k('left')||keys.ArrowLeft?1:0);
- let mx=f[0]*fw+rt[0]*sd,mz=f[1]*fw+rt[1]*sd;const l=Math.hypot(mx,mz),sp=NOCLIP?(k('sprint')?60:22):P.hands?1.4:AIM?2.2:k('sprint')?6.8:3.2;
+ const f=[Math.sin(CY),Math.cos(CY)],rt=[-Math.cos(CY),Math.sin(CY)],fw=(k('fwd')||keys.ArrowUp?1:0)-(k('back')||keys.ArrowDown?1:0),sd=(k('right')||keys.ArrowRight?1:0)-(k('left')||keys.ArrowLeft?1:0)+JOY.x;
+ let mx=f[0]*(fw-JOY.y)+rt[0]*sd,mz=f[1]*(fw-JOY.y)+rt[1]*sd;const l=Math.hypot(mx,mz),sp=NOCLIP?(k('sprint')?60:22):P.hands?1.4:AIM?2.2:k('sprint')||JOY.run?6.8:3.2;
  if(l>.01){mx/=l;mz/=l;P.x+=mx*sp*dt;P.z+=mz*sp*dt;if(!AIM)P.r=angLerp(P.r,Math.atan2(mx,mz),Math.min(1,dt*12));P.spd=NOCLIP?0:sp}else P.spd=0;if(AIM)P.r=angLerp(P.r,CY,Math.min(1,dt*20));
  if(NOCLIP){if(keys.Space)P.y+=12*dt;if(keys.ShiftLeft&&!l)P.y=Math.max(0,P.y-12*dt);return}
  collide(P,.4);if(!P.house)for(const V of VEH){const dx=P.x-V.x,dz=P.z-V.z,d=Math.hypot(dx,dz),r=V.m.moto?1.1:2.1;if(d<r&&d>.01){P.x=V.x+dx/d*r;P.z=V.z+dz/d*r}}
@@ -259,6 +259,7 @@ function camFrame(dt,t){
  if(mode==='splash'||mode==='kicked'){const a=t*.00004;cam.position.set(Math.sin(a)*260,110,Math.cos(a)*260);cam.lookAt(0,10,0);return}
  if(mode==='create'){if(!drag)P.r+=dt*.35;const narrow=innerWidth<760,wide=innerWidth>900,kx=wide?.75:0,px=P.x,pz=P.z+2.9;cam.position.set(px,P.y+(narrow?1.75:1.45),pz);cam.lookAt(P.x-kx,P.y+(narrow?.55:1.05),P.z);return}
  const V=S.veh,tg=V||P,ty=V||P.ride?1.3:P.y+1.5;
+ if(TOUCH&&!V&&!AIM&&P.spd>0&&performance.now()-lastDrag>1500)CY=angLerp(CY,P.r,Math.min(1,dt*1.2));
  if(V&&performance.now()-lastDrag>1500&&Math.abs(V.v)>1)CY=angLerp(CY,V.r+(V.v<-1?Math.PI:0),Math.min(1,dt*2.5));
  let dist=V?Math.max(CD,6.5+(V.m.b?V.m.b.l:2)*.6):AIM?1.9:(P.house?Math.min(CD,3.2):CD);const dx=-Math.sin(CY)*Math.cos(CP),dz=-Math.cos(CY)*Math.cos(CP),dy=Math.sin(CP);
  if(!P.house)for(let s=1;s<=10;s++){const q=dist*s/10;if(inside(tg.x+dx*q,tg.z+dz*q,ty+dy*q)){dist=Math.max(1.2,dist*(s-1)/10);break}}
@@ -381,3 +382,24 @@ function rideFrame(){const r=P.ride;if(!r)return;const o=PEERS.get(r.peer);if(!o
  const seats=[[.45,.2],[-.45,-.75],[.45,-.75]],s=seats[(r.seat-1)%3],m=o.carM||CARS[0];if(m.moto){P.x=o.x-Math.sin(o.r)*.6;P.z=o.z-Math.cos(o.r)*.6}else{P.x=o.x+Math.cos(o.r)*s[0]*-1+Math.sin(o.r)*s[1];P.z=o.z-Math.sin(o.r)*s[0]*-1+Math.cos(o.r)*s[1]}P.r=o.r;P.spd=0}
 function seatTaken(o){const used=new Set();PEERS.forEach(p=>{if(p.rd&&p.rd.p===o.peer)used.add(p.rd.s)});for(let s=1;s<=((o.carM&&o.carM.moto)?1:3);s++)if(!used.has(s))return s;return 0}
 function nearPeerCar(r){let b=null,bd=r;PEERS.forEach(o=>{if(!o.car||o.hs)return;const d=Math.hypot(o.x-P.x,o.z-P.z);if(d<bd){bd=d;b=o}});return b}
+
+/* ===================== Commandes tactiles (téléphone, tablette) ===================== */
+const JOY={x:0,y:0,run:false};
+if(TOUCH){document.body.classList.add('touch');
+ const joy=$('joy'),knob=$('knob');let jid=null;
+ const jmove=e=>{const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;let dx=(e.clientX-cx)/R,dy=(e.clientY-cy)/R;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}JOY.x=dx;JOY.y=dy;knob.style.transform=`translate(${dx*R*.6}px,${dy*R*.6}px)`};
+ joy.addEventListener('pointerdown',e=>{jid=e.pointerId;try{joy.setPointerCapture(jid)}catch(_){}jmove(e)});
+ joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jmove(e)});
+ const jend=e=>{if(e.pointerId!==jid)return;jid=null;JOY.x=JOY.y=0;knob.style.transform=''};joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+ const down={jump:()=>{keys[KB('jump')]=true},ptt:()=>pttDown('p'),radio:()=>pttDown('r'),fire:()=>fire()},
+  up={jump:()=>{keys[KB('jump')]=false},ptt:()=>pttUp(),radio:()=>pttUp()},
+  tap={interact:()=>doE(),veh:()=>doF(),inv:()=>{if($('invui').hidden){if(!coma&&!jail)openInv(null)}else closeInv()},phone:()=>togglePhone(),map:()=>toggleMap(),menu:()=>togglePause(),chat:()=>openChat(),player:()=>doG(),
+   hands:()=>{if(!S.veh&&!P.ride){P.hands=!P.hands;AIM=false}},holster:()=>equip(null),sprint:()=>{JOY.run=!JOY.run},aim:()=>{AIM=!AIM&&!!P.weapon&&ITEMS[P.weapon].wep.t==='gun'&&!S.veh}};
+ $('touch').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-tk]');if(!b||mode!=='game')return;e.preventDefault();const t=b.dataset.tk;if(down[t])down[t]();if(tap[t])tap[t]();try{b.setPointerCapture(e.pointerId)}catch(_){}});
+ const tup=e=>{const b=e.target.closest('[data-tk]');if(b&&up[b.dataset.tk])up[b.dataset.tk]()};$('touch').addEventListener('pointerup',tup);$('touch').addEventListener('pointercancel',tup);
+ $('hotbar').style.pointerEvents='auto';$('hotbar').addEventListener('click',e=>{const s=e.target.closest('.slot');if(s){const it=S.inv.slots[+s.dataset.i];if(it)useItem(it.i);hotbar()}});
+ setInterval(()=>{const show=mode==='game'&&!KICKED;$('touch').hidden=!show;if(!show)return;$('rot').hidden=innerWidth>=innerHeight;
+  $('tk-int').textContent=keyLabel(KB('interact'));$('tk-veh').textContent=keyLabel(KB('veh'));
+  document.querySelector('[data-tk=sprint]').classList.toggle('on',JOY.run);document.querySelector('[data-tk=aim]').classList.toggle('on',AIM);document.querySelector('[data-tk=hands]').classList.toggle('on',!!P.hands);
+  const w=P.weapon&&ITEMS[P.weapon];document.querySelector('[data-tk=fire]').hidden=!w;document.querySelector('[data-tk=aim]').hidden=!(w&&w.wep.t==='gun');document.querySelector('[data-tk=holster]').hidden=!w;
+  if(!$('hotbar').children.length)hotbar(1e9);$('hotbar').classList.remove('fade')},250)}
