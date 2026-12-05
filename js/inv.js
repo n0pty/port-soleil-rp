@@ -22,10 +22,23 @@ const ITEMS={
  batte:{n:'Batte de baseball',w:1,p:120,d:'Arme de mêlée',wep:{t:'melee',dmg:26,rng:2.4,rate:.6}},
  couteau:{n:'Couteau',w:.3,p:220,d:'Arme de mêlée',ill:1,wep:{t:'melee',dmg:34,rng:2.1,rate:.5}},
  munitions:{n:'Munitions',w:.02,p:120,pack:25,d:'Boîte de 25 balles',ill:1},
+ canne:{n:'Canne à pêche',w:1.5,p:250,d:'Pêchez au bout des quais (docks)'},
+ hache:{n:'Hache',w:2,p:300,d:'Coupez du bois dans la forêt (nord-ouest)'},
+ pioche:{n:'Pioche',w:2.5,p:350,d:'Minez à la carrière (sud-ouest)'},
+ sardine:{n:'Sardine',w:.3,p:0,d:'Poissonnerie du port : 25 $'},
+ loup:{n:'Loup de mer',w:.8,p:0,d:'Poissonnerie du port : 60 $'},
+ thon:{n:'Thon rouge',w:3,p:0,d:'Poissonnerie du port : 140 $'},
+ buche:{n:'Bûche',w:2,p:0,d:'Scierie : 32 $'},
+ pierre:{n:'Pierre',w:1.5,p:0,d:'Fonderie : 8 $'},
+ fer:{n:'Minerai de fer',w:1,p:0,d:'Fonderie : 35 $'},
+ cuivre:{n:'Minerai de cuivre',w:1,p:0,d:'Fonderie : 55 $'},
+ pepite:{n:'Pépite d’or',w:.1,p:0,d:'Fonderie : 400 $'},
+ frites:{n:'Frites',w:.2,p:6,use:{faim:25,soif:-5},d:'+25 faim'},
+ cocktail:{n:'Cocktail',w:.3,p:9,use:{soif:35},d:'+35 soif'},
  montre:{n:'Montre de luxe',w:.1,p:0,d:'Se revend au revendeur des docks'},
  bijoux:{n:'Bijoux',w:.2,p:0,d:'Se revend au revendeur des docks'}
 };
-const SHOPS={sup:['sandwich','burger','chips','eau','soda','cafe','biere','bandage','kit','phone','radio'],hard:['crochet','scie','perceuse','masque','radio','bandage'],arm:['batte','couteau','pistolet','pompe','munitions']};
+const SHOPS={sup:['sandwich','burger','chips','eau','soda','cafe','biere','bandage','kit','phone','radio'],hard:['canne','hache','pioche','crochet','scie','perceuse','masque','radio','bandage'],burger:['burger','frites','soda'],bar:['biere','cocktail','soda','cafe'],arm:['batte','couteau','pistolet','pompe','munitions']};
 const ICONS={
  sandwich:'<path d="M6 34 24 10 42 34Z" fill="#e8c27a"/><path d="M9 30h30l-2 4H11Z" fill="#6fbf4a"/><path d="M11 26h26l-2 4H13Z" fill="#e88a8a"/><path d="M6 34h36v5H6Z" fill="#d6a85a"/>',
  burger:'<ellipse cx="24" cy="17" rx="17" ry="9" fill="#d99a4a"/><rect x="6" y="22" width="36" height="5" rx="2" fill="#6fbf4a"/><rect x="7" y="26" width="34" height="6" rx="3" fill="#6b3a22"/><rect x="7" y="32" width="34" height="7" rx="3" fill="#d99a4a"/>',
@@ -50,6 +63,19 @@ const ICONS={
  scie:'<circle cx="20" cy="28" r="13" fill="#c9ced6"/><circle cx="20" cy="28" r="4" fill="#555"/><rect x="22" y="8" width="20" height="14" rx="4" fill="#e2b13c"/><rect x="34" y="20" width="6" height="14" rx="2" fill="#2a2d33"/>',
  montre:'<rect x="18" y="2" width="12" height="44" rx="4" fill="#8a6a2a"/><circle cx="24" cy="24" r="11" fill="#e8c45a"/><circle cx="24" cy="24" r="8" fill="#13161b"/><path d="M24 24V18M24 24l4 2" stroke="#fff" stroke-width="1.5"/>',
  bijoux:'<path d="M8 14c8 20 24 20 32 0" stroke="#e8c45a" stroke-width="3" fill="none"/><path d="M24 30l-6 8 6 6 6-6Z" fill="#5fd3e8"/><circle cx="14" cy="22" r="2" fill="#e8c45a"/><circle cx="34" cy="22" r="2" fill="#e8c45a"/>',
+ canne:'<path d="M6 44 40 6" stroke="#7a5230" stroke-width="3"/><path d="M40 6c4 8 4 20 0 30" stroke="#ccc" fill="none"/><circle cx="12" cy="38" r="4" fill="#333"/>',
+ hache:'<path d="M10 42 34 10" stroke="#8a5e3b" stroke-width="4"/><path d="M28 6l12 8-6 10-10-8Z" fill="#c9ced6"/>',
+ pioche:'<path d="M12 44 30 12" stroke="#8a5e3b" stroke-width="4"/><path d="M8 16C18 6 34 4 44 14" stroke="#9aa0a8" stroke-width="5" fill="none"/>',
+ sardine:'<path d="M6 24c10-10 26-10 32 0-6 10-22 10-32 0Z" fill="#9fb6c9"/><path d="M38 24l8-7v14Z" fill="#7f97ab"/><circle cx="13" cy="22" r="1.5" fill="#111"/>',
+ loup:'<path d="M4 24c12-14 30-14 36 0-6 14-24 14-36 0Z" fill="#7d8a94"/><path d="M40 24l7-9v18Z" fill="#5d6a74"/><circle cx="11" cy="21" r="2" fill="#111"/>',
+ thon:'<path d="M2 24c14-16 32-16 38 0-6 16-24 16-38 0Z" fill="#2d4f7a"/><path d="M2 24h38" stroke="#c9d6e3" stroke-width="3"/><path d="M40 24l7-10v20Z" fill="#1f3a5a"/>',
+ buche:'<rect x="6" y="16" width="34" height="16" rx="8" fill="#8a5e3b"/><ellipse cx="40" cy="24" rx="5" ry="8" fill="#d9b07a"/><ellipse cx="40" cy="24" rx="2" ry="4" fill="#b0864f"/>',
+ pierre:'<path d="M8 34 14 14l16-4 12 12-6 16Z" fill="#8d8a84"/>',
+ fer:'<path d="M8 34 14 14l16-4 12 12-6 16Z" fill="#6b5e55"/><circle cx="20" cy="22" r="3" fill="#b0624a"/><circle cx="30" cy="28" r="2" fill="#b0624a"/>',
+ cuivre:'<path d="M8 34 14 14l16-4 12 12-6 16Z" fill="#6b5e55"/><circle cx="20" cy="22" r="3" fill="#d9823c"/><circle cx="30" cy="28" r="3" fill="#3cb08a"/>',
+ pepite:'<path d="M14 30 18 18l12-2 6 10-8 10Z" fill="#e8c45a"/><path d="M20 20l6-1" stroke="#fff6c0" stroke-width="2"/>',
+ frites:'<path d="M12 18h24l-4 24H16Z" fill="#c3262f"/><g fill="#f2c230"><rect x="15" y="6" width="4" height="16"/><rect x="21" y="4" width="4" height="18"/><rect x="27" y="7" width="4" height="15"/></g>',
+ cocktail:'<path d="M10 10h28L24 26Z" fill="#e27330" opacity=".85"/><path d="M24 26v14M16 42h16" stroke="#ccc" stroke-width="3"/><circle cx="34" cy="10" r="4" fill="#3ddc84"/>',
  sale:'<rect x="5" y="14" width="34" height="20" rx="2" fill="#3f8f4a" transform="rotate(-8 22 24)"/><rect x="9" y="16" width="34" height="20" rx="2" fill="#4caf50"/><circle cx="26" cy="26" r="6" fill="none" stroke="#2e7d32" stroke-width="2"/><path d="M8 40 42 10" stroke="#c3262f" stroke-width="3"/>'
 };
 const icon=id=>`<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]||'<rect x="10" y="10" width="28" height="28" rx="6" fill="#666"/>'}</svg>`;

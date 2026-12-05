@@ -114,6 +114,10 @@ function pose(g,ph,amt,mode){const u=g.userData;if(!u.legs)return;const L=u.legs
  if(mode==='hands'){for(const a of A){a.sh.rotation.x=-2.85;a.el.rotation.x=-.5}return}
  if(mode==='aim'){A[1].sh.rotation.x=-1.52;A[1].el.rotation.x=0;A[0].sh.rotation.x=-1.3;A[0].sh.rotation.z=.5;A[0].el.rotation.x=-.4;return}
  if(mode==='crouch'){for(const l of L){l.th.rotation.x=-1.35;l.kn.rotation.x=2.2}const p=Math.sin(ph)*.25;A[0].sh.rotation.x=-.75+p;A[1].sh.rotation.x=-.75-p;A[0].el.rotation.x=A[1].el.rotation.x=-.5;return}
+ if(mode==='fish'){for(const a of A){a.sh.rotation.x=-1.05;a.el.rotation.x=-.25}A[0].sh.rotation.z=.35;return}
+ if(mode==='chop'){const p=(Math.sin(ph*1.2)+1)/2;for(const a of A){a.sh.rotation.x=-2.6+p*1.9;a.el.rotation.x=-.3}A[0].sh.rotation.z=.4;return}
+ if(mode==='wipe'){A[1].sh.rotation.x=-1.25;A[1].sh.rotation.z=Math.sin(ph)*.35;A[1].el.rotation.x=-.2;A[0].sh.rotation.x=-.2;return}
+ if(mode==='cook'){const p=Math.sin(ph)*.18;A[0].sh.rotation.x=-.95+p;A[1].sh.rotation.x=-.95-p;A[0].el.rotation.x=A[1].el.rotation.x=-.65;return}
  if(mode==='swing'){A[1].sh.rotation.x=-2.2;A[1].el.rotation.x=-.8;return}
  A[0].sh.rotation.z=-.06;
  A[0].sh.rotation.x=-s*.55;A[1].sh.rotation.x=s*.55;A[0].el.rotation.x=A[1].el.rotation.x=-.15-amt*.35}
@@ -129,5 +133,8 @@ function weaponMesh(id){const g=new T.Group(),dk=SM('#202328',{metalness:.7,roug
  if(id==='pistolet'){g.add(mesh(BOXG,dk,0,-.07,0,.035,.2,.05));g.add(mesh(BOXG,dk,0,.02,-.03,.032,.05,.1))}
  if(id==='pompe'){const b=mesh(cylG(.018,.018,.75,8),dk,0,-.3,0);g.add(b);g.add(mesh(BOXG,wd,0,-.18,.02,.05,.16,.06));g.add(mesh(BOXG,wd,0,.12,-.02,.05,.3,.07))}
  if(id==='batte'){const b=mesh(cylG(.045,.022,.82,10),M('#c9955a'),0,-.38,0);g.add(b)}
+ if(id==='canne'){const r=mesh(cylG(.012,.02,2.2,6),M('#3a2a1a'),0,-.9,.25);r.rotation.x=-.25;g.add(r);g.add(mesh(cylG(.04,.04,.06,10),M('#c9ced6'),0,-.12,.05))}
+ if(id==='hache'){g.add(mesh(cylG(.025,.025,.85,8),M('#8a5e3b'),0,-.35,0));g.add(mesh(BOXG,SM('#c9ced6',{metalness:.8,roughness:.3}),0,-.7,.08,.03,.18,.16))}
+ if(id==='pioche'){g.add(mesh(cylG(.025,.025,.9,8),M('#8a5e3b'),0,-.38,0));const h=mesh(BOXG,SM('#8d939b',{metalness:.7,roughness:.4}),0,-.78,0,.04,.05,.6);g.add(h)}
  if(id==='couteau'){g.add(mesh(BOXG,M('#1b1d22'),0,-.02,0,.025,.1,.03));g.add(mesh(BOXG,SM('#d8dde3',{metalness:.9,roughness:.2}),0,-.15,0,.008,.17,.03))}
  return g}

@@ -32,6 +32,7 @@ function snapAgent(V){const tg=S?tgPos():null,ix=clamp(Math.round((V.x+H)/B),0,N
  if(Math.abs(V.x-RC(ix))<Math.abs(V.z-RC(iz))){const up=tg?tg.z>V.z:Math.random()<.5;d=up?1:3;line=ix;const c=(V.z+H)/B;next=clamp(up?Math.ceil(c):Math.floor(c),0,N);V.x=laneOf(d,line)}
  else{const rt=tg?tg.x>V.x:Math.random()<.5;d=rt?0:2;line=iz;const c=(V.x+H)/B;next=clamp(rt?Math.ceil(c):Math.floor(c),0,N);V.z=laneOf(d,line)}
  V.x=clamp(V.x,-H,H);V.z=clamp(V.z,-H,H);V.ag={d,line,next,blk:0}}
+function redAhead(V){const a=V.ag;if(!a)return false;const ev=a.d%2===0,i=ev?a.next:a.line,j=ev?a.line:a.next;if(i<1||j<1||i>=N||j>=N)return false;const f=ev?F[a.d][0]:F[a.d][1],dist=(RC(a.next)-(ev?V.x:V.z))*f;if(dist<W/2+.5||dist>W/2+9)return false;return tlPhase(i,j)!==(ev?1:0)}
 function blocked(V){const f=[Math.sin(V.r),Math.cos(V.r)],chk=(x,z)=>{const dx=x-V.x,dz=z-V.z,fa=dx*f[0]+dz*f[1],la=Math.abs(-dx*f[1]+dz*f[0]);return fa>0&&fa<10&&la<2.4};
  if(mode==='game'&&!S.veh&&!P.house&&chk(P.x,P.z))return true;for(const o of VEH)if(o!==V&&chk(o.x,o.z))return true;return false}
 function spawnTraffic(far){for(let k=0;k<40;k++){const i=ri(0,N),j=ri(0,N);if(far&&Math.hypot(RC(i)-P.x,RC(j)-P.z)<130)continue;const V=mkVeh(pickA(['brio','ventura','granit','brutus','brio','ventura','cargo']),ri(0,15),0,0,0,'traffic');placeAgentAt(V,i,j,pickA(validDirs(i,j)));V.cs=rand(9,14);return V}}
@@ -43,7 +44,8 @@ for(let k=0;k<18;k++){const i=ri(1,N-1),j=ri(0,N-1),x0=RC(i)+W/2+2.5,x1=RC(i+1)-
 const dealerNpc=buildChar({...randA(),sex:0,top:4,tc:1,tc2:1,tpat:0,bot:1,pc:1,hat:0,gl:2,bag:0});dealerNpc.position.set(DEALER.x,0,DEALER.z);dealerNpc.rotation.y=-Math.PI/2;scene.add(dealerNpc);pose(dealerNpc,0,0);
 addMk(DEALER.x-2.2,DEALER.z,'dealer','Parler au revendeur',{y:0});
 /* ---------- Joueur ---------- */
-function rebuildPlayer(a,uni){if(P.mesh)scene.remove(P.mesh);P.mesh=buildChar(a,uni);P.wmesh=null;if(P.weapon){P.wmesh=weaponMesh(P.weapon);P.mesh.userData.arms[1].el.add(P.wmesh)}P.mesh.position.set(P.x,P.y,P.z);scene.add(P.mesh);if(S&&S.veh&&!S.veh.m.moto)P.mesh.visible=false}
+function syncHand(){const want=(ACT&&ACT.tool)||P.weapon||null;if(want===P.handId&&(!want||P.wmesh))return;if(P.wmesh&&P.wmesh.parent)P.wmesh.parent.remove(P.wmesh);P.wmesh=null;P.handId=want;if(want&&P.mesh){P.wmesh=weaponMesh(want);P.mesh.userData.arms[1].el.add(P.wmesh)}}
+function rebuildPlayer(a,uni){if(P.mesh)scene.remove(P.mesh);P.mesh=buildChar(a,uni);P.wmesh=null;P.handId=null;syncHand();P.mesh.position.set(P.x,P.y,P.z);scene.add(P.mesh);if(S&&S.veh&&!S.veh.m.moto)P.mesh.visible=false}
 function setDuty(on){duty=on;rebuildPlayer(S.a,duty);if(on){wanted=0;const sp=PLACE.pol.spawn;if(S.ownV&&S.ownV!==S.veh)rmVeh(S.ownV);const V=mkVeh('police',0,sp.x,sp.z,sp.r,'own','POLICE');V.svc=1;S.ownV=V;notify('Vous prenez votre service. Votre Interceptor vous attend.','ok')}else notify('Fin de service.')}
 function playAnim(){P.animT=1.2}
 function setWanted(n,msg){if(duty)return;if(n>wanted){wanted=Math.min(5,n);escapeT=0;notify((msg?msg+' ':'')+'Recherché : '+'★'.repeat(wanted),'bad')}}
@@ -70,9 +72,28 @@ async function buyHouse(h){if(ownsHouse(h))return;if(HOUSES.some(ownsHouse)){not
  else{if(S.bank<h.price){notify('Fonds insuffisants sur votre compte.','bad');return}S.bank-=h.price;tx('Achat '+h.n,-h.price);S.houses[h.id]={...(S.houses[h.id]||{}),own:1}}
  stashOf(h);syncHouses();closeModal();notify(`Félicitations, ${h.n} est à vous !`,'ok');save()}
 function enterHouse(h){if(!ownsHouse(h))return;buildInterior(h);if(S.veh)exitVeh();P.house=h;P.x=h.spawn.x;P.z=h.spawn.z;P.r=h.spawn.r;P.y=0;CY=P.r;closeModal();notify('Bienvenue chez vous.')}
-function exitHouse(){const h=P.house;if(!h)return;P.house=null;P.x=h.x;P.z=h.z+h.face*1.2;P.r=h.face>0?0:Math.PI;P.y=slabY(P.x,P.z);CY=P.r}
+function exitHouse(){const h=P.house;if(!h)return;if(JOBT&&!JOBT.steps[0].out){JOBT=null;delivMk.visible=false}P.house=null;P.x=h.x;P.z=h.z+h.face*1.2;P.r=h.face>0?0:Math.PI;P.y=slabY(P.x,P.z);CY=P.r}
 /* ---------- Activités illégales ---------- */
-function harvest(){const hx=P.x,hz=P.z;P.autoH=null;P.hands=false;ACT={t:0,dur:4,crouch:1,label:'Récolte en cours (bougez pour arrêter)',cond:()=>!S.veh&&inField(P.x,P.z)&&Math.hypot(P.x-hx,P.z-hz)<.3,fail:'Récolte arrêtée.',done:()=>{const n=cAdd(S.inv,'coca',ri(2,4));if(!n){notify('Vos poches sont pleines.','bad');return}notify(`+${n} feuilles de coca`,'ok');if(Math.random()<.08)addWanted(1,'Un fermier a appelé la police !');save();P.autoH={x:hx,z:hz,t:.8}}}}
+const FARMS={
+ coca:{dur:4,pose:'crouch',label:'Récolte en cours',ok:()=>inField(P.x,P.z),loot:()=>[['coca',ri(2,4)]],risk:.08,riskMsg:'Un fermier a appelé la police !'},
+ fish:{tool:'canne',dur:()=>rand(6,13),pose:'fish',label:'Pêche en cours',ok:()=>MK.some(m=>m.t==='fish'&&Math.hypot(m.x-P.x,m.z-P.z)<2.6),loot:()=>{const r=Math.random();return r<.08?[['thon',1]]:r<.38?[['loup',1]]:r<.88?[['sardine',ri(1,3)]]:[]}},
+ wood:{tool:'hache',dur:5,pose:'chop',label:'Coupe du bois',ok:()=>!!nearTree(),loot:()=>[['buche',ri(1,2)]]},
+ mine:{tool:'pioche',dur:6,pose:'chop',label:'Minage',ok:()=>!!nearRock(),loot:()=>{const r=Math.random();return r<.03?[['pepite',1]]:r<.2?[['cuivre',1]]:r<.5?[['fer',1]]:[['pierre',ri(1,3)]]}}};
+function startFarm(k){const f=FARMS[k];if(f.tool&&!has(f.tool)){notify(`Il vous faut : ${ITEMS[f.tool].n} (quincaillerie).`,'bad');return}const hx=P.x,hz=P.z;P.autoH=null;P.hands=false;AIM=false;
+ ACT={t:0,dur:typeof f.dur==='function'?f.dur():f.dur,crouch:f.pose==='crouch'?1:0,pose:f.pose,tool:f.tool,label:f.label+' (bougez pour arrêter)',cond:()=>!S.veh&&f.ok()&&Math.hypot(P.x-hx,P.z-hz)<.3,fail:'Activité arrêtée.',
+  done:()=>{const got=[];for(const[id,n]of f.loot()){const a=cAdd(S.inv,id,n);if(!a){notify('Vos poches sont pleines.','bad');return}got.push(a+' × '+ITEMS[id].n)}notify(got.length?'+ '+got.join(', '):'Rien cette fois…',got.length?'ok':'');if(f.risk&&Math.random()<f.risk)addWanted(1,f.riskMsg);save();P.autoH={k,x:hx,z:hz,t:.8}}}}
+function harvest(){startFarm('coca')}
+/* ---- Métiers sur place : burger, bar, éboueur ---- */
+let JOBT=null;const roomById=id=>ROOMS.find(r=>r.id===id);
+function newJobTask(){JOBT=null;if(!S||mode!=='game')return;const j=S.job;
+ if(j==='burger'){const r=roomById('rburger');if(P.house!==r||!r.ox)return;JOBT={j,pay:ri(45,65),i:0,steps:[{x:r.ox-5,z:r.oz-3.5,l:'Cuire la viande au grill',dur:5,pose:'cook'},{x:r.ox-1.5,z:r.oz-3.5,l:'Faire les frites',dur:3,pose:'cook'},{x:r.ox+1.5,z:r.oz-3.5,l:'Assembler le burger',dur:4,pose:'cook'},{x:r.ox-2,z:r.oz-2.5,l:'Servir la commande au comptoir',dur:2,pose:'cook'}]}}
+ if(j==='bar'){const r=roomById('rbar');if(P.house!==r||!r.tables)return;const t=pickA(r.tables),u=Math.random();
+  JOBT=u<.45?{j,pay:ri(25,35),i:0,steps:[{x:t.x,z:t.z,l:'Nettoyer la table',dur:4,pose:'wipe'}]}:u<.8?{j,pay:ri(35,45),i:0,steps:[{x:r.tap.x,z:r.tap.z,l:'Tirer une bière',dur:3,pose:'cook'},{x:t.x,z:t.z,l:'Servir la bière à la table',dur:2,pose:'cook'}]}:{j,pay:ri(30,40),i:0,steps:[{x:r.sink.x,z:r.sink.z,l:'Laver les verres',dur:5,pose:'cook'}]}}
+ if(j==='eboueur'&&!P.house){const bs=[...BINS].sort(()=>Math.random()-.5).slice(0,5);JOBT={j,pay:5*ri(28,34),i:0,steps:bs.map((b,k)=>({x:b.x+(b.x>0?-1:1)*0,z:b.z+1.3,l:`Vider la poubelle (${k+1}/5)`,dur:3,pose:'crouch',out:1})).concat({x:DUMP.x+1.4,z:DUMP.z,l:'Décharger les sacs à la déchetterie',dur:4,pose:'cook',out:1})}}
+ showJobStep()}
+function showJobStep(){if(!JOBT){if(S&&S.job!=='livreur')delivMk.visible=false;return}const st=JOBT.steps[JOBT.i];delivMk.position.set(st.x,st.out?slabY(st.x,st.z):0,st.z);delivMk.visible=true;if(st.out)WP={x:st.x,z:st.z,l:st.l}}
+function doJobStep(){const st=JOBT.steps[JOBT.i],hx=P.x,hz=P.z;ACT={t:0,dur:st.dur,pose:st.pose,crouch:st.pose==='crouch'?1:0,label:st.l,cond:()=>!S.veh&&Math.hypot(P.x-hx,P.z-hz)<.4,fail:'Tâche interrompue.',
+ done:()=>{if(!JOBT)return;JOBT.i++;if(JOBT.i>=JOBT.steps.length){S.cash+=JOBT.pay;notify(`Tâche terminée : +${fmt(JOBT.pay)}`,'ok');JOBT=null;delivMk.visible=false;save();setTimeout(newJobTask,1200)}else showJobStep()}}}
 const DPRICE=()=>({coca:NIGHT>.5?110:85,montre:NIGHT>.5?520:450,bijoux:NIGHT>.5?340:300});
 function sellCoca(){const pr=DPRICE();let any=0;for(const id in pr)any+=cCount(S.inv,id);if(!any)return;closeModal();
  ACT={t:0,dur:6,label:'Transaction en cours…',cond:()=>!S.veh&&Math.hypot(DEALER.x-P.x,DEALER.z-P.z)<5,fail:'Le revendeur s’est méfié.',done:()=>{let tot=0;for(const id in pr){const k=cRemove(S.inv,id,1e9);tot+=k*pr[id]}cAdd(S.inv,'sale',tot);notify(`Vendu pour ${fmt(tot)} d’argent sale.`,'ok');if(Math.random()<(NIGHT>.5?.15:.3))addWanted(1,'Une patrouille vous a repéré !');save()}}}
@@ -83,13 +104,15 @@ function interactScan(){NEAR=null;PROMPT='';if(jail>0||coma>0||HACK)return;
  if(S.veh||P.ride){PROMPT=`<kbd>${esc(keyLabel(KB('veh')))}</kbd>Descendre du véhicule`;return}
  for(const m of MK){if(Math.hypot(m.x-P.x,m.z-P.z)<2.2&&Math.abs((m.g.position.y||0)-(P.house?0:.25))<1){NEAR={k:'mk',m};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>`+esc(m.l);break}}
  if(!NEAR&&MISSION&&Math.hypot(MISSION.x-P.x,MISSION.z-P.z)<2.5){NEAR={k:'deliv'};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>Livrer le colis`}
+ if(JOBT&&!ACT){const st=JOBT.steps[JOBT.i];if(!!st.out===!P.house&&Math.hypot(st.x-P.x,st.z-P.z)<2.2){NEAR={k:'job'};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>`+esc(st.l)}}
+ if(!NEAR&&!P.house&&!S.veh){if(nearTree()){NEAR={k:'farm',f:'wood'};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>Couper du bois`}else if(nearRock()){NEAR={k:'farm',f:'mine'};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>Miner la roche`}}
  if(!NEAR&&inField(P.x,P.z)){NEAR={k:'field'};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>Récolter des feuilles de coca`}
  if(!NEAR){const v=nearVeh(3.8);if(v){if(v.kind==='own'){NEAR={k:'trunk',v};PROMPT=`<kbd>${esc(keyLabel(KB('veh')))}</kbd>Monter &nbsp; <kbd>${esc(keyLabel(KB('interact')))}</kbd>Coffre`}else PROMPT=`<kbd>${esc(keyLabel(KB('veh')))}</kbd>`+(v.kind==='stolen'?'Monter dans le véhicule':v.kind==='parked'?(v.m.svc?'Crocheter la voiture de police':'Crocheter la serrure'):v.kind==='police'?'Voler la voiture de police':'Voler le véhicule')}}
  const pcar=nearPeerCar(4);if(pcar&&!PROMPT)PROMPT=`<kbd>${esc(keyLabel(KB('veh')))}</kbd>Monter en passager (${esc(pcar.name)})`;
  const pe=nearPeer(3.2);if(pe)PROMPT+=(PROMPT?'&nbsp;&nbsp;&nbsp;':'')+`<kbd>${esc(keyLabel(KB('player')))}</kbd>`+esc(pe.name)}
-function doE(){if(!NEAR)return;if(NEAR.k==='deliv')return deliver();if(NEAR.k==='field')return harvest();if(NEAR.k==='trunk')return openInv(trunkOf(NEAR.v),'Coffre · '+NEAR.v.m.n);const m=NEAR.m;
+function doE(){if(!NEAR)return;if(NEAR.k==='job')return doJobStep();if(NEAR.k==='farm')return startFarm(NEAR.f);if(NEAR.k==='deliv')return deliver();if(NEAR.k==='field')return harvest();if(NEAR.k==='trunk')return openInv(trunkOf(NEAR.v),'Coffre · '+NEAR.v.m.n);const m=NEAR.m;
  if(m.fake===1){notify('Les machines sont en panne. Le gérant fait signe de passer par derrière.');return}if(m.fake===2){notify('« Propriété privée, défense d’entrer. » Les plants s’étendent derrière le panneau.');return}
- const f={shop:()=>shopModal('sup'),hard:()=>shopModal('hard'),rob:()=>robStore(m),atm:atmModal,vault:()=>robBank(m),conc:dealerModal,duty:dutyToggle,heal:healModal,job:jobModal,cloth:()=>openCreator(true),
+ const f={fish:()=>startFarm('fish'),fishsell:()=>sellModal('fishsell'),sawmill:()=>sellModal('sawmill'),foundry:()=>sellModal('foundry'),dump:()=>notify(S.job==='eboueur'?'Videz d’abord les poubelles indiquées par le GPS.':'Déchetterie municipale : réservée aux éboueurs (Pôle Emploi).'),shop:()=>shopModal(m.shopk||'sup'),hard:()=>shopModal('hard'),rob:()=>robStore(m),atm:atmModal,vault:()=>robBank(m),conc:dealerModal,duty:dutyToggle,heal:healModal,job:jobModal,cloth:()=>openCreator(true),
   house:()=>houseModal(m.h),enter:()=>enterRoom(m.room),armshop:()=>shopModal('arm'),cont:()=>openContainer(m),stash:()=>openInv(stashOf(m.h),'Coffre · '+m.h.n),wardrobe:()=>openCreator('free'),exit:exitHouse,laund:launderModal,dealer:dealerSellModal}[m.t];if(f)f()}
 function doF(){if(jail>0||coma>0)return;if(P.ride){const o=PEERS.get(P.ride.peer);P.ride=null;P.mesh.visible=true;if(o){P.x=o.x+Math.cos(o.r)*2.2;P.z=o.z-Math.sin(o.r)*2.2}collide(P,.4);P.y=slabY(P.x,P.z);return}if(S.veh)return exitVeh();
  const pc=nearPeerCar(4),v0=nearVeh(3.8);if(pc&&(!v0||Math.hypot(pc.x-P.x,pc.z-P.z)<Math.hypot(v0.x-P.x,v0.z-P.z))){const s=seatTaken(pc);if(!s){notify('Plus de place dans ce véhicule.','bad');return}P.ride={peer:pc.peer,seat:s};AIM=false;P.mesh.visible=!!(pc.carM&&pc.carM.moto);notify('Passager · '+pc.name+' conduit. '+keyLabel(KB('veh'))+' pour descendre.');return}
@@ -126,10 +149,11 @@ const ACTS={
  depall:()=>{const a=S.cash;if(!a)return;S.cash=0;S.bank+=a;tx('Dépôt',a);atmModal();save()},
  selcar:v=>{curCar=v;dealerModal()},selcol:v=>{curCol=int(v,0,15,0);dealerModal()},
  buycar:()=>{const m=carById(curCar);if(!pay(m.p,'Achat '+m.n))return;const c={m:m.id,c:curCol,pl:plate()};S.cars.push(c);spawnOwn(S.cars.length-1,PLACE.conc.spawn);closeModal();notify(`Félicitations ! Votre ${m.n} (${c.pl}) vous attend devant la concession.`,'ok');save()},
- setjob:v=>{if(!JOBS[v])return;if(duty&&v!=='police')setDuty(false);S.job=v;MISSION=null;delivMk.visible=false;notify('Nouvel emploi : '+JOBS[v].n,'ok');if(v==='livreur')startMission();if(v==='police')WP={x:PLACE.pol.cx,z:PLACE.pol.z0+36,l:'Commissariat'};jobModal();save();writePlayer(true)},
+ setjob:v=>{if(!JOBS[v])return;if(duty&&v!=='police')setDuty(false);S.job=v;MISSION=null;JOBT=null;delivMk.visible=false;if(v==='eboueur')setTimeout(newJobTask,300);if(v==='burger')WP={x:PLACE.burger.cx,z:PLACE.burger.z0+36,l:'Burger du Port'};if(v==='bar')WP={x:PLACE.bar.cx,z:PLACE.bar.z0+36,l:'Bar Le Comptoir'};notify('Nouvel emploi : '+JOBS[v].n,'ok');if(v==='livreur')startMission();if(v==='police')WP={x:PLACE.pol.cx,z:PLACE.pol.z0+36,l:'Commissariat'};jobModal();save();writePlayer(true)},
  heal:()=>{if(!pay(150,'Hôpital'))return;S.hp=100;notify('Vous êtes soigné.','ok');healModal()},
  hbuy:v=>{const h=HOUSES.find(x=>x.id===v);if(h)buyHouse(h)},hin:v=>{const h=HOUSES.find(x=>x.id===v);if(h)enterHouse(h)},ring:()=>{notify('Ding dong… Personne ne répond.');closeModal()},
  launder,sell:sellCoca,
+ sellall:v=>{const d=SELLS[v];if(!d)return;let tot=0;for(const id in d.it){const n=cRemove(S.inv,id,1e9);tot+=n*d.it[id]}if(!tot)return;S.cash+=tot;notify(`Vendu : +${fmt(tot)}`,'ok');closeModal();save()},
  give:v=>{const a=int($('gamt').value,0,S.cash,0);if(!a)return;S.cash-=a;S.gOut={p:v,id:uid(),amt:a};notify(`Vous donnez ${fmt(a)}.`);closeModal();save()},
  cuff:v=>{const o=PEERS.get(v);if(!o||!o.w)return;S.cfOut={p:v,id:uid()};S.bank+=400;tx('Prime d’arrestation',400);notify(`Vous menottez ${o.name}. Prime : ${fmt(400)}.`,'ok');closeModal()},
  papp:v=>{phoneApp=v;renderPhone()},
@@ -216,7 +240,7 @@ function control(dt){
  const g=P.house?0:slabY(P.x,P.z);if(k('jump')&&P.y<=g+.01&&!P.hands)P.vy=5;P.vy-=14*dt;P.y+=P.vy*dt;if(P.y<g){P.y=g;P.vy=0}}
 function agents(dt,t){
  for(const V of VEH){if(S&&V===S.veh)continue;
-  if(V.kind==='traffic'){const a=V.ag;let sp=V.cs;if(a.blk>0){a.blk-=dt;sp=0}else if(blocked(V)){a.wait=(a.wait||0)+dt;sp=a.wait>4?V.cs*.5:0;if(a.wait>6)a.wait=0}else a.wait=0;agentMove(V,dt,sp,null)}
+  if(V.kind==='traffic'){const a=V.ag;let sp=V.cs;if(a.blk>0){a.blk-=dt;sp=0}else if(redAhead(V))sp=0;else if(blocked(V)){a.wait=(a.wait||0)+dt;sp=a.wait>4?V.cs*.5:0;if(a.wait>6)a.wait=0}else a.wait=0;agentMove(V,dt,sp,null)}
   else if(V.kind==='police')policeStep(V,dt);
   else{V.v*=1-2*dt;if(Math.abs(V.v)>.1){V.x+=Math.sin(V.r)*V.v*dt;V.z+=Math.cos(V.r)*V.v*dt;collide(V,1.8)}}}
  for(const V of VEH){const far=Math.hypot(V.x-cam.position.x,V.z-cam.position.z)>260;V.mesh.visible=!far;if(far)continue;V.mesh.position.set(V.x,slabY(V.x,V.z),V.z);V.mesh.rotation.y=V.r;const u=V.mesh.userData;for(const w of u.wheels)w.rotation.x+=V.v*dt/(V.m.b?V.m.b.wr:.34);
@@ -230,7 +254,7 @@ function policeStep(V,dt){if(!S)return;const tg=tgPos(),dx=tg.x-V.x,dz=tg.z-V.z,
    if(collide(V,1.8)){V.stuck=(V.stuck||0)+dt;V.v*=.7}else V.stuck=Math.max(0,(V.stuck||0)-dt*.5);if(V.stuck>1.2){V.back=1;V.stuck=0}return}}
   if(!V.ag)snapAgent(V);agentMove(V,dt,28,tg)}
  else{V.leave=(V.leave||0)+dt;if(V.direct){V.direct=0;snapAgent(V)}if(!V.ag)snapAgent(V);agentMove(V,dt,12,null);if(V.leave>25||d>240)rmVeh(V)}}
-function peds(dt){for(const p of PEDS){if(p.down>0){p.down-=dt;if(p.down<=0){p.t=rand(0,200);p.mesh.rotation.x=0}else{p.mesh.rotation.x=-Math.PI/2;p.mesh.position.y=.35;continue}}
+function peds(dt){for(const p of PEDS){if(p.idle){if(p.down>0){p.down-=dt;p.mesh.rotation.x=p.down>0?-Math.PI/2:0;continue}p.ph+=dt;const u=p.mesh.userData;if(u.arms){u.arms[1].sh.rotation.x=-.3+Math.sin(p.ph*1.7+p.x)*.25;u.arms[1].el.rotation.x=-.6}continue}if(p.down>0){p.down-=dt;if(p.down<=0){p.t=rand(0,200);p.mesh.rotation.x=0}else{p.mesh.rotation.x=-Math.PI/2;p.mesh.position.y=.35;continue}}
  p.t+=p.dir*p.spd*dt;const[x,z,e]=pedPos(p);p.x=x;p.z=z;p.mesh.position.set(x,.25,z);p.mesh.rotation.y=Math.atan2(F[e][0]*p.dir,F[e][1]*p.dir);
  const far=Math.hypot(x-cam.position.x,z-cam.position.z)>160;p.mesh.visible=!far;if(!far){p.ph+=dt*p.spd*4.2;pose(p.mesh,p.ph,.75)}}}
 function needs(dt){S.faim=Math.max(0,S.faim-dt/22);S.soif=Math.max(0,S.soif-dt/16);
@@ -248,11 +272,14 @@ function timers(dt){if(ACT){if(!ACT.cond()){notify(ACT.fail||'Action annulée.',
  if(HACK){HACK.t-=dt;if(HACK.t<=0)hackFail()}
  if(jail>0){const j=PLACE.pol.jail;jail-=dt;P.x=j.x;P.z=j.z;if(jail<=0){jail=0;P.z=j.z+5;notify('Vous êtes libéré. Tenez-vous à carreau.','ok')}}
  if(coma>0){coma-=dt;if(coma<=0){coma=0;respawnHosp()}}
- if(P.autoH&&!ACT){if(S.veh||Math.hypot(P.x-P.autoH.x,P.z-P.autoH.z)>.3)P.autoH=null;else if((P.autoH.t-=dt)<=0)harvest()}
+ if(P.autoH&&!ACT){if(S.veh||Math.hypot(P.x-P.autoH.x,P.z-P.autoH.z)>.3)P.autoH=null;else if((P.autoH.t-=dt)<=0)startFarm(P.autoH.k)}
+ syncHand();
  if(P.animT>0)P.animT-=dt;if(P.cd>0)P.cd-=dt;if(P.swing>0)P.swing-=dt;if(P.weapon&&!has(P.weapon))equip(null);if(S.veh&&AIM)AIM=false;
  if(WP&&!MISSION&&!P.house&&Math.hypot(WP.x-P.x,WP.z-P.z)<12){WP=null;notify('Vous êtes arrivé.')}}
 function dayFrame(){const h=(GT/60)%24,day=clamp(Math.sin((h-6)/12*Math.PI)*1.6+.2,0,1);NIGHT=1-day;
- skyC.copy(nightC).lerp(dayC,day);const dusk=Math.max(0,1-Math.abs(day-.35)/.3)*.35;skyC.lerp(duskC,dusk);scene.fog.color.copy(skyC);
+ skyC.copy(nightC).lerp(dayC,day);const dusk=Math.max(0,1-Math.abs(day-.35)/.3)*.35;skyC.lerp(duskC,dusk);
+ skyU.top.value.set(0x050a18).lerp(new T.Color(0x3f7fd6),day);skyU.hor.value.set(0x16223a).lerp(new T.Color(0xc4dcef),day).lerp(duskC,dusk*1.6);scene.fog.color.copy(skyU.hor.value);
+ const sa=(h-6)/12*Math.PI;skyU.sun.value.set(Math.cos(sa)*.8,Math.sin(sa),.35);skyDome.position.copy(cam.position);for(const c of CLOUDS){c.position.x+=.02;if(c.position.x>1000)c.position.x=-1000;c.material.opacity=.35+day*.65}
  hemi.intensity=.22+.62*day;sun.intensity=.06+.95*day;
  if(Math.abs(NIGHT-lastN)>.02){lastN=NIGHT;for(const m of bmats)m.emissiveIntensity=NIGHT*.95;bulbM.emissiveIntensity=NIGHT*1.3;winM.emissiveIntensity=NIGHT*.9;HEADM.emissiveIntensity=.2+NIGHT*2.2;TAILM.emissiveIntensity=.25+NIGHT*1.4;for(const m of CARMATS)m.envMapIntensity=.25+day*.85;GLASS.envMapIntensity=.3+day*1}}
 const camT=new T.Vector3();
@@ -270,13 +297,13 @@ function camFrame(dt,t){
 function charsFrame(dt,t){if(P.mesh){const V=S&&S.veh;
   if(P.ride){const o=PEERS.get(P.ride.peer);if(o&&o.carM&&o.carM.moto){P.mesh.position.set(P.x,slabY(P.x,P.z)+.4,P.z);P.mesh.rotation.set(0,P.r,0);pose(P.mesh,0,0,'seat')}}
   else if(V&&V.m.moto){const s=V.mesh.userData.seat;P.mesh.position.set(V.x+Math.sin(V.r)*s.z,slabY(V.x,V.z)+s.y-.55,V.z+Math.cos(V.r)*s.z);P.mesh.rotation.set(0,V.r,0);pose(P.mesh,0,0,'seat')}
-  else{P.mesh.position.set(P.x,P.y,P.z);P.mesh.rotation.y=P.r;if(P.spd>0)P.ph+=dt*P.spd*2.6;const cr=ACT&&ACT.crouch;P.ph+=cr?dt*6:0;pose(P.mesh,P.ph,P.spd>0?(P.spd>5?1:.7):0,cr?'crouch':P.hands?'hands':P.swing>0?'swing':AIM&&P.weapon&&ITEMS[P.weapon].wep.t==='gun'?'aim':null);
+  else{P.mesh.position.set(P.x,P.y,P.z);P.mesh.rotation.y=P.r;if(P.spd>0)P.ph+=dt*P.spd*2.6;const cr=ACT&&ACT.crouch,ap=ACT&&ACT.pose;P.ph+=ap?dt*6:0;pose(P.mesh,P.ph,P.spd>0?(P.spd>5?1:.7):0,ap?ap:P.hands?'hands':P.swing>0?'swing':AIM&&P.weapon&&ITEMS[P.weapon].wep.t==='gun'?'aim':null);
    if(P.animT>0){const a=P.mesh.userData.arms[1];a.sh.rotation.x=-1.9;a.el.rotation.x=-1.6}
    if(coma>0){P.mesh.rotation.x=-Math.PI/2;P.mesh.position.y=P.y+.25}else{P.mesh.rotation.x=0;if(cr)P.mesh.position.y=P.y-.34}}}
  PEERS.forEach(o=>{const kk=Math.min(1,dt*8);o.x=lerp(o.x,o.tx,kk);o.z=lerp(o.z,o.tz,kk);o.r=angLerp(o.r,o.tr,kk);o.root.position.set(o.x,o.hs?0:slabY(o.x,o.z),o.z);
-  if(o.ch){if(o.wpK!==o.wp){o.wpK=o.wp;if(o.wm&&o.wm.parent)o.wm.parent.remove(o.wm);o.wm=null;if(o.wp){o.wm=weaponMesh(o.wp);o.ch.userData.arms[1].el.add(o.wm)}}
+  if(o.ch){const oh=o.tl||o.wp;if(o.wpK!==oh){o.wpK=oh;if(o.wm&&o.wm.parent)o.wm.parent.remove(o.wm);o.wm=null;if(oh){o.wm=weaponMesh(oh);o.ch.userData.arms[1].el.add(o.wm)}}
    const rp=o.rd&&(o.rd.p===ME?(S&&S.veh):PEERS.get(o.rd.p)),rmoto=o.rd&&rp&&((rp.m&&rp.m.moto)||(rp.carM&&rp.carM.moto));
-   const moto=o.car&&o.carM&&o.carM.moto;o.ch.visible=(!o.car||moto)&&(!o.rd||rmoto);o.ch.rotation.set(o.coma?-Math.PI/2:0,o.r,0);if(moto){o.ch.position.set(Math.sin(o.r)*-.15,.4,Math.cos(o.r)*-.15);pose(o.ch,0,0,'seat')}else{o.ch.position.set(0,o.coma?.25:0,0);o.ph+=dt*(o.mv===2?16:o.mv?9:0);if(o.cr){o.ph+=dt*6;o.ch.position.y=-.34}pose(o.ch,o.ph,o.mv?(o.mv===2?1:.75):0,o.cr?'crouch':o.hu?'hands':o.am?'aim':null);if(rmoto){o.ch.position.y=.4;pose(o.ch,0,0,'seat')}}}
+   const moto=o.car&&o.carM&&o.carM.moto;o.ch.visible=(!o.car||moto)&&(!o.rd||rmoto);o.ch.rotation.set(o.coma?-Math.PI/2:0,o.r,0);if(moto){o.ch.position.set(Math.sin(o.r)*-.15,.4,Math.cos(o.r)*-.15);pose(o.ch,0,0,'seat')}else{o.ch.position.set(0,o.coma?.25:0,0);o.ph+=dt*(o.mv===2?16:o.mv?9:0);const oap=o.ap||(o.cr?'crouch':'');if(oap){o.ph+=dt*6;if(oap==='crouch')o.ch.position.y=-.34}pose(o.ch,o.ph,o.mv?(o.mv===2?1:.75):0,oap?oap:o.hu?'hands':o.am?'aim':null);if(rmoto){o.ch.position.y=.4;pose(o.ch,0,0,'seat')}}}
   if(o.car)o.car.rotation.y=o.r;
   const d=Math.hypot(o.x-P.x,o.z-P.z);if(o.tag){o.tag.visible=d<35;o.tag.position.y=o.car?2.6:2.3}if(o.spk){o.spk.visible=d<35&&!!o.tk&&(o.tk==='p'||(radioOk()&&o.tf===S.radio.f));o.spk.position.y=o.car?2.9:2.62}});
  const now=performance.now();for(let i=BUB.length-1;i>=0;i--){const b=BUB[i];if(now>b.until){scene.remove(b.s);BUB.splice(i,1);continue}const e=b.ent;if(e===P){const V=S&&S.veh;b.s.position.set(V?V.x:P.x,(V?1.6:P.y)+2.75,V?V.z:P.z)}else b.s.position.set(e.x,(e.car?.8:0)+2.85,e.z)}
@@ -294,6 +321,8 @@ function audioFrame(t){if(!AC)return;const n=AC.currentTime,V=S&&S.veh;engG.gain
  let d=1e9;const tg=S?tgPos():null;if(tg&&wanted>0)for(const v of VEH)if(v.kind==='police')d=Math.min(d,Math.hypot(v.x-tg.x,v.z-tg.z));
  sirG.gain.setTargetAtTime(d<140&&mode==='game'?.05*(1-d/140):0,n,.15);sir.frequency.setTargetAtTime(Math.floor(t/600)%2?960:740,n,.02)}
 /* ---------- Démarrage ---------- */
+for(let k=0;k<10;k++){const b=pickA(STREET),side=ri(0,3),t=rand(.2,.8),px=side<2?lerp(b.x0+6,b.x1-6,t):side===2?b.x0+3.4:b.x1-3.4,pz=side>1?lerp(b.z0+6,b.z1-6,t):side===0?b.z0+3.4:b.z1-3.4;
+ for(const s of[-1,1]){const m=buildChar(randA()),x=px+(side<2?s*.55:0),z=pz+(side>1?s*.55:0);m.position.set(x,.25,z);m.rotation.y=side<2?(s<0?Math.PI/2:-Math.PI/2):(s<0?0:Math.PI);scene.add(m);pose(m,0,0);PEDS.push({idle:1,mesh:m,x,z,ph:rand(0,6),down:0})}}
 function enterGame(first){mode='game';CR=null;KICKED=false;$('creator').hidden=true;$('splash').hidden=true;$('hud').hidden=false;$('over').hidden=true;P.house=null;P.x=num(S.x,SPAWN.x);P.z=num(S.z,SPAWN.z);P.r=num(S.r,0);if(P.x>H+8&&P.x>XMAX||P.x<XMIN){P.x=SPAWN.x;P.z=SPAWN.z}P.y=slabY(P.x,P.z);CY=P.r;rebuildPlayer(S.a,duty);syncHouses();
  addChat('','Bienvenue à Port-Soleil, '+myName()+'. '+keyLabel(KB('help'))+' pour les commandes, Échap pour le menu.','sys');notify(first?'Passez au Pôle Emploi (devant vous) pour trouver un travail.':'Bon retour en ville !');if(first)helpModal();hotbar(4000);save();writePlayer(true);cv.focus()}
 for(let i=0;i<16;i++)spawnTraffic(false);
@@ -321,9 +350,9 @@ requestAnimationFrame(loop);
 addEventListener('beforeunload',save);
 /* ===================== Armes, tir, conteneurs, intérieurs, souris, passagers ===================== */
 let AIM=false,LOCKED=false,wantUnlock=false,lastLockLoss=0,lastShotRep=0;
-function equip(id){if(P.wmesh&&P.wmesh.parent)P.wmesh.parent.remove(P.wmesh);P.wmesh=null;P.weapon=id&&ITEMS[id]&&ITEMS[id].wep&&has(id)?id:null;
- if(P.weapon&&P.mesh){P.wmesh=weaponMesh(P.weapon);P.mesh.userData.arms[1].el.add(P.wmesh);notify(ITEMS[P.weapon].n+' en main'+(ITEMS[P.weapon].wep.t==='gun'?' · clic droit pour viser, clic gauche pour tirer':' · clic gauche pour frapper'))}if(!P.weapon)AIM=false}
-function enterRoom(r){if(!r)return;buildRoom(r);if(S.veh)exitVeh();P.house=r;P.x=r.spawn.x;P.z=r.spawn.z;P.r=r.spawn.r;P.y=0;CY=P.r;closeModal()}
+function equip(id){P.weapon=id&&ITEMS[id]&&ITEMS[id].wep&&has(id)?id:null;syncHand();
+ if(P.weapon&&P.mesh){notify(ITEMS[P.weapon].n+' en main'+(ITEMS[P.weapon].wep.t==='gun'?' · clic droit pour viser, clic gauche pour tirer':' · clic gauche pour frapper'))}if(!P.weapon)AIM=false}
+function enterRoom(r){if(!r)return;buildRoom(r);if(S.veh)exitVeh();P.house=r;P.x=r.spawn.x;P.z=r.spawn.z;P.r=r.spawn.r;P.y=0;CY=P.r;closeModal();if((S.job==='burger'&&r.kind==='burger')||(S.job==='bar'&&r.kind==='bar')){notify('Vous prenez votre poste. Suivez le marqueur jaune.','ok');newJobTask()}}
 /* ---- Sons et effets ---- */
 let NOISE=null;
 function gunSound(vol,big){if(!AC)return;try{if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate*.35,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
