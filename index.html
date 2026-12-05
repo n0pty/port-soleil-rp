@@ -205,10 +205,10 @@ body.touch #mini{width:150px;height:110px}body.touch #mapw{width:150px}
 
 <div id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"><header><h2 id="mt"></h2><button class="x" data-act="close" aria-label="Fermer">×</button></header><div id="mb"></div></div></div>
 <div id="phone" hidden><div class="bar"><span id="phclock"></span><span>Port-Soleil Mobile</span></div><div id="pb"></div></div>
-<div id="bigmap" hidden><canvas id="bigc" width="1000" height="1000"></canvas><p>Cliquez pour placer un point GPS · Échap pour fermer</p></div>
+<div id="bigmap" hidden><canvas id="bigc" width="1000" height="1000"></canvas><p>Molette : zoom · Glisser : déplacer · Clic : point GPS · Échap pour fermer</p></div>
 <div id="invui" hidden><button class="x" data-act="invclose" aria-label="Fermer l’inventaire" style="position:fixed;top:8px;right:8px;z-index:5;background:#0d131bcc">×</button><div class="invwrap">
  <section class="ipanel"><header><b>Poches</b><span id="iw"></span></header><div class="wbar"><i id="iwb"></i></div><div class="grid" id="g-p"></div></section>
- <section class="imid"><div class="who" id="iwho"></div><label for="iqty" style="margin:0">Quantité (0 = tout)</label><input id="iqty" type="number" min="0" value="0" inputmode="numeric"><div class="drop" data-drop="use">Utiliser</div><div class="drop" data-drop="give">Donner au joueur proche</div><div class="money"><span>Liquide</span><b id="icash"></b></div><p class="note">Glissez un objet d’une case à l’autre. Clic droit ou double-clic pour utiliser. Les cases 1 à 5 sont vos raccourcis.</p><button class="btn" data-act="invclose">Fermer</button></section>
+ <section class="imid"><div class="who" id="iwho"></div><label for="iqty" style="margin:0">Quantité (0 = tout)</label><input id="iqty" type="number" min="0" value="0" inputmode="numeric"><div class="drop" data-drop="use">Utiliser</div><div class="drop" data-drop="throw">Jeter au sol</div><div class="drop" data-drop="give">Donner au joueur proche</div><div class="money"><span>Liquide</span><b id="icash"></b></div><p class="note">Glissez un objet d’une case à l’autre. Clic droit ou double-clic pour utiliser. Les cases 1 à 5 sont vos raccourcis.</p><button class="btn" data-act="invclose">Fermer</button></section>
  <section class="ipanel" id="ip2"><header><b id="i2t"></b><span id="iw2"></span></header><div class="wbar"><i id="iwb2"></i></div><div class="grid" id="g-o"></div></section>
 </div></div>
 <div id="itip" hidden></div>
