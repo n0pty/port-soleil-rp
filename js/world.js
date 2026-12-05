@@ -172,8 +172,8 @@ function buildInterior(h){if(h.ox)return;const idx=HOUSES.indexOf(h),ox=9000+idx
 /* Intérieurs de la supérette et de la banque */
 function buildRoom(r){if(r.ox)return;const k=ROOMS.indexOf(r),ox=9000+k*90,oz=9400;r.ox=ox;r.oz=oz;r.icol=[];const bank=r.kind==='bank',food=r.kind==='burger'||r.kind==='bar',hw=bank?11:food?9:8,hd=bank?8:6;r.hw=hw-.4;r.hd=hd-.4;const g=new T.Group();scene.add(g);
  const add=(w,h,d,m,x,y,z,col)=>{const o=bx(w,h,d,m,ox+x,y,oz+z);g.add(o);if(col)r.icol.push({x0:ox+x-w/2,x1:ox+x+w/2,z0:oz+z-d/2,z1:oz+z+d/2,h});return o};
- const tk=r.kind==='burger'?'B':bank;const tile=r.kind==='bar'?woodTex():PT['tile'+tk]||(PT['tile'+tk]=(()=>{const t=canvasTex(128,128,(x,w,h)=>{x.fillStyle=bank?'#e8e2d6':'#dfe3e6';x.fillRect(0,0,w,h);if(tk==='B'){for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2){x.fillStyle='#b3262f';x.fillRect(i*32,j*32,32,32)}}x.strokeStyle=bank?'#c9bfae':'#b9c0c6';x.lineWidth=3;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,h);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(w,i*32);x.stroke()}});t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(hw/2,hd/2);return t})());
- const fl=new T.Mesh(new T.PlaneGeometry(hw*2,hd*2),new T.MeshLambertMaterial({map:tile}));fl.rotation.x=-Math.PI/2;fl.position.set(ox,.01,oz);fl.receiveShadow=true;g.add(fl);
+ const tk=r.kind==='burger'?'B':bank;const tile=r.kind==='bar'?woodTex():PT['tile'+tk]||(PT['tile'+tk]=(()=>{const t=canvasTex(128,128,(x,w,h)=>{x.fillStyle=bank?'#e8e2d6':'#dfe3e6';x.fillRect(0,0,w,h);if(tk==='B'){for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2){x.fillStyle='#9c2a30';x.fillRect(i*32,j*32,32,32)}}x.strokeStyle=bank?'#c9bfae':'#b9c0c6';x.lineWidth=3;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,h);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(w,i*32);x.stroke()}});t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(tk==='B'?hw:hw/2,tk==='B'?hd:hd/2);return t})());
+ const fl=new T.Mesh(new T.PlaneGeometry(hw*2,hd*2),new T.MeshLambertMaterial({map:tile,color:r.kind==='bar'?0x8a6a55:0xffffff}));fl.rotation.x=-Math.PI/2;fl.position.set(ox,.01,oz);fl.receiveShadow=true;g.add(fl);
  const wm=M(bank?'#d9cfbd':r.kind==='bar'?'#5a3a2e':r.kind==='burger'?'#f2e6d0':'#eef0f2');add(hw*2+.4,3.6,.2,wm,0,1.8,-hd-.1);add(.2,3.6,hd*2+.4,wm,-hw-.1,1.8,0);add(.2,3.6,hd*2+.4,wm,hw+.1,1.8,0);add(hw-1.4,3.6,.2,wm,-(hw+1.4)/2,1.8,hd+.1);add(hw-1.4,3.6,.2,wm,(hw+1.4)/2,1.8,hd+.1);add(2.8,1.2,.2,wm,0,3,hd+.1);
  add(2.6,2.4,.06,winM,0,1.2,hd+.12);
  if(food)foodRoom(r,add,g,ox,oz,hw,hd);
@@ -262,7 +262,7 @@ for(let k=0;k<3;k++)scene.add(bx(2.2,1.6,1.4,pickA(['#2f5a3a','#3a3f46','#8a5a2b
 addMk(DUMP.x+1.4,DUMP.z,'dump','Déchetterie',{y:0});POI.push({x:DUMP.x,z:DUMP.z,s:'D',c:'#2f8a4c',n:'Déchetterie'});
 FISHZ.forEach((z,i)=>{if(!i)POI.push({x:XMAX-2,z,s:'F',c:'#4aa3ff',n:'Pêche'})});
 /* Intérieurs : burger et bar */
-function seatNpc(g,x,z,ry){const c=buildChar(randA());c.position.set(x,.15,z);c.rotation.y=ry;pose(c,0,0,'seat');g.add(c)}
+function seatNpc(g,x,z,ry){const c=buildChar(randA());c.position.set(x,-.4,z);c.rotation.y=ry;pose(c,0,0,'seat');g.add(c)}
 function foodRoom(r,add,g,ox,oz,hw,hd){const steel=SM('#c9ced6',{metalness:.8,roughness:.35});
  if(r.kind==='burger'){
   add(8,1.1,.8,M('#c3262f'),-3,.55,-1.6,1);add(8.1,.08,.9,M('#f2f2f2'),-3,1.14,-1.6);
@@ -273,7 +273,7 @@ function foodRoom(r,add,g,ox,oz,hw,hd){const steel=SM('#c9ced6',{metalness:.8,ro
   const menu=new T.Mesh(new T.PlaneGeometry(6,1.2),new T.MeshBasicMaterial({map:canvasTex(512,100,(x,w,h)=>{x.fillStyle='#1b1d22';x.fillRect(0,0,w,h);x.fillStyle='#ffd23d';x.font='700 40px Rajdhani, sans-serif';x.fillText('BURGER 14$   FRITES 6$   SODA 5$',20,62)})}));menu.position.set(ox-2,2.6,oz-5.42);g.add(menu);
   for(const x of[-6,-2,2,6]){add(1.6,.06,1,M('#f2f2f2'),x,.8,3,1);add(.15,.75,.15,M('#2a2d33'),x,.4,3);add(1.6,.45,.45,M('#c3262f'),x,.25,4.1);add(1.6,.45,.45,M('#c3262f'),x,.25,1.9)}
   seatNpc(g,ox-6,oz+4.1,Math.PI);seatNpc(g,ox+2,oz+1.9,0);seatNpc(g,ox+2.5,oz+4.1,Math.PI);
-  const cook=buildChar({...randA(),top:0,tc:7,hat:1,hatc:7,bag:0});cook.position.set(ox+5,0,oz-3.4);cook.rotation.y=-Math.PI/2;g.add(cook);
+  const cook=buildChar({...randA(),top:0,tc:7,hat:1,hatc:7,bag:0});cook.position.set(ox+5,0,oz-3.4);cook.rotation.y=-Math.PI/2;pose(cook,0,0);g.add(cook);
   r.mkI=[addMk(ox-4,oz-.4,'shop','Commander au comptoir',{room:r,shopk:'burger',y:0}),addMk(ox,oz+hd-1,'exit','Sortir',{h:r,y:0})]}
  else{const wood=M('#4a2e1e');
   add(8,1.1,.9,wood,-4,.55,-3.2,1);add(8.2,.08,1.05,M('#2a1a12'),-4,1.14,-3.2);
@@ -284,6 +284,6 @@ function foodRoom(r,add,g,ox,oz,hw,hd){const steel=SM('#c9ced6',{metalness:.8,ro
   r.tables=[];for(const x of[-6,-2.5,5])for(const z of[.6,3.6]){add(1.2,.06,1.2,wood,x,.85,z,1);add(.12,.8,.12,M('#1b1d22'),x,.42,z);r.tables.push({x:ox+x,z:oz+z+1.05})}
   add(3.6,.9,2,M('#1f6b3a'),5,.6,-3.4,1);add(3.8,.1,2.2,wood,5,1.08,-3.4);
   seatNpc(g,ox-6,oz-.2,0);seatNpc(g,ox+5,oz+4.4,Math.PI);seatNpc(g,ox-2.5,oz+4.4,Math.PI);
-  const bm=buildChar({...randA(),top:3,tc:1,tc2:0,hat:0,bag:0});bm.position.set(ox-6.5,0,oz-4.4);g.add(bm);
+  const bm=buildChar({...randA(),top:3,tc:1,tc2:0,hat:0,bag:0});bm.position.set(ox-6.5,0,oz-4.4);pose(bm,0,0);g.add(bm);
   r.tap={x:ox-5.2,z:oz-4.3};r.sink={x:ox-2,z:oz-4.4};
   r.mkI=[addMk(ox-3,oz-2.2,'shop','Commander au bar',{room:r,shopk:'bar',y:0}),addMk(ox,oz+hd-1,'exit','Sortir',{h:r,y:0})]}}
