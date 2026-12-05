@@ -287,7 +287,7 @@ function dayFrame(){const h=(GT/60)%24,day=clamp(Math.sin((h-6)/12*Math.PI)*1.6+
  skyU.top.value.set(0x050a18).lerp(new T.Color(0x3f7fd6),day);skyU.hor.value.set(0x16223a).lerp(new T.Color(0xc4dcef),day).lerp(duskC,dusk*1.6);scene.fog.color.copy(skyU.hor.value);
  const sa=(h-6)/12*Math.PI;skyU.sun.value.set(Math.cos(sa)*.8,Math.sin(sa),.35);skyDome.position.copy(cam.position);for(const c of CLOUDS){c.position.x+=.02;if(c.position.x>1000)c.position.x=-1000;c.material.opacity=.35+day*.65}
  hemi.intensity=.22+.62*day;sun.intensity=.06+.95*day;
- if(Math.abs(NIGHT-lastN)>.02){lastN=NIGHT;for(const m of bmats)m.emissiveIntensity=NIGHT*.95;bulbM.emissiveIntensity=NIGHT*1.3;winM.emissiveIntensity=NIGHT*.9;HEADM.emissiveIntensity=.2+NIGHT*2.2;TAILM.emissiveIntensity=.25+NIGHT*1.4;for(const m of CARMATS)m.envMapIntensity=.25+day*.85;GLASS.envMapIntensity=.3+day*1;glowFrame(NIGHT)}}
+ if(Math.abs(NIGHT-lastN)>.02){lastN=NIGHT;for(const m of bmats)m.emissiveIntensity=NIGHT*(m.metalness>.5?.3:.8);bulbM.emissiveIntensity=NIGHT*1.3;winM.emissiveIntensity=NIGHT*.9;HEADM.emissiveIntensity=.2+NIGHT*2.2;TAILM.emissiveIntensity=.25+NIGHT*1.4;for(const m of CARMATS)m.envMapIntensity=.25+day*.85;GLASS.envMapIntensity=.3+day*1;glowFrame(NIGHT)}}
 const camT=new T.Vector3();
 function camFrame(dt,t){
  if(mode==='splash'||mode==='kicked'){const a=t*.00004;cam.position.set(Math.sin(a)*260,110,Math.cos(a)*260);cam.lookAt(0,10,0);return}
