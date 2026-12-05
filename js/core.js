@@ -1,7 +1,7 @@
 /* ===== Port-Soleil RP · noyau : outils, données, rendu, paramètres ===== */
 const $=id=>document.getElementById(id);
 if(!window.THREE){$('spt').textContent='Impossible de charger le moteur 3D. Vérifiez votre connexion puis rechargez la page.';throw new Error('three')}
-const T=THREE;
+const T=THREE;if(T.ColorManagement)T.ColorManagement.legacyMode=false;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, rand=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rand(a,b+1)), pickA=a=>a[Math.floor(Math.random()*a.length)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>'$'+Math.round(n).toLocaleString('fr-FR');
@@ -55,7 +55,7 @@ const ROLES={joueur:{n:'Joueur',p:[]},police:{n:'Policier',p:['police']},modo:{n
 
 /* ---------- Rendu ---------- */
 const cv=$('c');
-const ren=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+const ren=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.1;
 const scene=new T.Scene();
 const cam=new T.PerspectiveCamera(62,1,.1,1500);
 const dayC=new T.Color(0x8ec5ff),nightC=new T.Color(0x0a1222),duskC=new T.Color(0xf29a6b),skyC=new T.Color();
@@ -65,7 +65,7 @@ const sun=new T.DirectionalLight(0xfff4e0,.95);sun.position.set(80,160,60);scene
 sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:420});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
 const headL=new T.SpotLight(0xfff2cc,0,70,.5,.5,1);scene.add(headL);scene.add(headL.target);
 const roomL=new T.PointLight(0xffe2b8,0,30,1.5);scene.add(roomL);
-function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=4;return t}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=4;t.encoding=T.sRGBEncoding;return t}
 function makeEnv(){try{const pm=new T.PMREMGenerator(ren),es=new T.Scene();
  const tex=canvasTex(16,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5f9de6');g.addColorStop(.46,'#e8f0f8');g.addColorStop(.54,'#6f747a');g.addColorStop(1,'#2a2d31');x.fillStyle=g;x.fillRect(0,0,w,h)});
  es.add(new T.Mesh(new T.SphereGeometry(50,32,16),new T.MeshBasicMaterial({map:tex,side:T.BackSide})));
@@ -112,7 +112,7 @@ function textSprite(txt,o={}){const w=o.w||512,h=o.h||128,size=o.size||52,c=docu
  if(o.bg){x.fillStyle=o.bg;const tw=Math.min(w-8,x.measureText(txt).width+40),rx=(w-tw)/2;x.beginPath();x.moveTo(rx+20,8);x.arcTo(rx+tw,8,rx+tw,h-8,20);x.arcTo(rx+tw,h-8,rx,h-8,20);x.arcTo(rx,h-8,rx,8,20);x.arcTo(rx,8,rx+tw,8,20);x.fill()}
  else{x.lineWidth=8;x.strokeStyle='rgba(0,0,0,.8)';x.strokeText(txt,w/2,h/2,w-20)}
  x.fillStyle=o.color||'#fff';x.fillText(txt,w/2,h/2,w-20);
- const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:o.dt!==false,fog:false}));s.scale.set(o.sx||4,(o.sx||4)*h/w,1);s.renderOrder=5;return s}
+ const s=new T.Sprite(new T.SpriteMaterial({map:Object.assign(new T.CanvasTexture(c),{encoding:T.sRGBEncoding}),transparent:true,depthWrite:false,depthTest:o.dt!==false,fog:false}));s.scale.set(o.sx||4,(o.sx||4)*h/w,1);s.renderOrder=5;return s}
 
 /* ---------- Motifs de tissus ---------- */
 const PT={};

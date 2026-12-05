@@ -36,6 +36,7 @@ const ITEMS={
  frites:{n:'Frites',w:.2,p:6,use:{faim:25,soif:-5},d:'+25 faim'},
  cocktail:{n:'Cocktail',w:.3,p:9,use:{soif:35},d:'+35 soif'},
  montre:{n:'Montre de luxe',w:.1,p:0,d:'Se revend au revendeur des docks'},
+ diamant:{n:'Diamant',w:.05,p:0,d:'Se revend très cher au revendeur des docks'},
  bijoux:{n:'Bijoux',w:.2,p:0,d:'Se revend au revendeur des docks'}
 };
 const SHOPS={sup:['sandwich','burger','chips','eau','soda','cafe','biere','bandage','kit','phone','radio'],hard:['canne','hache','pioche','crochet','scie','perceuse','masque','radio','bandage'],burger:['burger','frites','soda'],bar:['biere','cocktail','soda','cafe'],arm:['batte','couteau','pistolet','pompe','munitions']};
@@ -62,6 +63,7 @@ const ICONS={
  munitions:'<rect x="8" y="16" width="32" height="24" rx="3" fill="#4a5a3a"/><g fill="#d9b44a"><rect x="12" y="8" width="5" height="12" rx="2"/><rect x="20" y="8" width="5" height="12" rx="2"/><rect x="28" y="8" width="5" height="12" rx="2"/></g>',
  scie:'<circle cx="20" cy="28" r="13" fill="#c9ced6"/><circle cx="20" cy="28" r="4" fill="#555"/><rect x="22" y="8" width="20" height="14" rx="4" fill="#e2b13c"/><rect x="34" y="20" width="6" height="14" rx="2" fill="#2a2d33"/>',
  montre:'<rect x="18" y="2" width="12" height="44" rx="4" fill="#8a6a2a"/><circle cx="24" cy="24" r="11" fill="#e8c45a"/><circle cx="24" cy="24" r="8" fill="#13161b"/><path d="M24 24V18M24 24l4 2" stroke="#fff" stroke-width="1.5"/>',
+ diamant:'<path d="M10 18l8-9h12l8 9-14 22Z" fill="#bfefff" stroke="#5fd3e8" stroke-width="2"/><path d="M10 18h28M18 9l6 31M30 9l-6 31" stroke="#5fd3e8" stroke-width="1.4" fill="none"/>',
  bijoux:'<path d="M8 14c8 20 24 20 32 0" stroke="#e8c45a" stroke-width="3" fill="none"/><path d="M24 30l-6 8 6 6 6-6Z" fill="#5fd3e8"/><circle cx="14" cy="22" r="2" fill="#e8c45a"/><circle cx="34" cy="22" r="2" fill="#e8c45a"/>',
  canne:'<path d="M6 44 40 6" stroke="#7a5230" stroke-width="3"/><path d="M40 6c4 8 4 20 0 30" stroke="#ccc" fill="none"/><circle cx="12" cy="38" r="4" fill="#333"/>',
  hache:'<path d="M10 42 34 10" stroke="#8a5e3b" stroke-width="4"/><path d="M28 6l12 8-6 10-10-8Z" fill="#c9ced6"/>',
@@ -129,7 +131,7 @@ addEventListener('pointermove',e=>{if(DRAG){DRAG.gh.style.left=e.clientX-32+'px'
  tip.innerHTML=`<b>${it.n}</b>${it.d}<br><span class="note">${(it.w*s.n).toFixed(2)} kg${it.ill?' · illégal':''}</span>`;tip.hidden=false;tip.style.left=Math.min(innerWidth-250,e.clientX+14)+'px';tip.style.top=e.clientY+14+'px'});
 addEventListener('pointerup',e=>{if(!DRAG)return;const d=DRAG;DRAG=null;d.gh.remove();document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));if(!d.moved)return;
  const t=slotAt(e.clientX,e.clientY),q=int($('iqty').value,0,1e7,0);if(!t)return;
- if(t.dataset.drop==='use')return useSlot(d.c,d.k);if(t.dataset.drop==='give')return giveSlot(d.c,d.k,q);
+ if(t.dataset.drop==='use')return useSlot(d.c,d.k);if(t.dataset.drop==='give')return giveSlot(d.c,d.k,q);if(t.dataset.drop==='throw')return throwSlot(d.c,d.k,q);
  if(t.dataset.c){const tc=contOf(t.dataset.c);if(tc)moveItem(d.c,d.k,tc,+t.dataset.i,q)}});
 $('invui').addEventListener('contextmenu',e=>{const el=e.target.closest('.slot.has');if(!el)return;e.preventDefault();useSlot(contOf(el.dataset.c),+el.dataset.i)});
 $('invui').addEventListener('dblclick',e=>{const el=e.target.closest('.slot.has');if(el)useSlot(contOf(el.dataset.c),+el.dataset.i)});

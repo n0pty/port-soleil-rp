@@ -20,7 +20,8 @@ function peerUpd(p){const pr=p.presence||{};if(pr.v!==2)return;let o=PEERS.get(p
  if(tk!==o.tagK){o.tagK=tk;o.name=nm;if(o.tag)o.root.remove(o.tag);o.tag=textSprite(nm,{sx:2.6,size:46,color:w?'#ff9aa2':roleOf(o.by)==='admin'?'#ffd23d':'#fff'});o.tag.position.y=2.3;o.root.add(o.tag);
   if(!o.spk){o.spk=textSprite('● parle',{sx:1.4,size:46,color:'#3ddc84'});o.spk.position.y=2.62;o.spk.visible=false;o.root.add(o.spk)}}
  o.u=int(pr.u,0,1,0);const a=sanA(pr.a),ak=JSON.stringify(a)+o.u;if(ak!==o.aKey){o.aKey=ak;o.sex=a.sex;if(o.ch)o.root.remove(o.ch);o.ch=buildChar(a,o.u);o.root.add(o.ch)}
- o.tx=num(pr.x,o.tx);o.tz=num(pr.z,o.tz);o.tr=num(pr.r,o.tr);o.mv=int(pr.mv,0,2,0);o.w=w;o.j=JOBS[pr.j]?pr.j:'chomeur';o.hu=int(pr.hu,0,1,0);o.cr=int(pr.cr,0,1,0);o.ap=['crouch','fish','chop','wipe','cook'].includes(pr.ap)?pr.ap:'';o.tl=ITEMS[pr.tl]?pr.tl:'';o.coma=int(pr.cm,0,1,0);o.tk=pr.tk==='p'||pr.tk==='r'?pr.tk:'';o.tf=int(pr.tf,0,999,0);o.rg=int(pr.rg,0,2,1);o.hs=str(pr.hs,8);
+ o.tx=num(pr.x,o.tx);o.tz=num(pr.z,o.tz);o.tr=num(pr.r,o.tr);o.mv=int(pr.mv,0,2,0);o.w=w;o.j=JOBS[pr.j]?pr.j:'chomeur';o.hu=int(pr.hu,0,1,0);o.cr=int(pr.cr,0,1,0);o.ap=['crouch','fish','chop','wipe','cook'].includes(pr.ap)?pr.ap:'';o.tl=typeof pr.tl==="string"&&Object.hasOwn(ITEMS,pr.tl)?pr.tl:'';o.coma=int(pr.cm,0,1,0);o.tk=pr.tk==='p'||pr.tk==='r'?pr.tk:'';o.tf=int(pr.tf,0,999,0);o.rg=int(pr.rg,0,2,1);o.hs=str(pr.hs,8);
+ o.dr=(Array.isArray(pr.dr)?pr.dr.slice(0,25):[]).filter(e=>Array.isArray(e)&&typeof e[1]==="string"&&Object.hasOwn(ITEMS,e[1])).map(e=>({id:str(e[0],24),i:e[1],n:int(e[2],1,1e7,1),x:num(e[3],0),z:num(e[4],0),exp:Date.now()+int(e[5],0,300,0)*1000}));o.pk=Array.isArray(pr.pk)?pr.pk.slice(-30).map(k=>str(k,64)):[];
  if(o.first){o.x=o.tx;o.z=o.tz;o.r=o.tr}
  const c=pr.c&&typeof pr.c==='object'?pr.c:null,ck=c?str(c.m,12)+int(c.k,0,15,0):'';if(ck!==o.cKey){o.cKey=ck;if(o.car){o.root.remove(o.car);o.car=null}if(c){const m=carById(str(c.m,12));o.car=buildCar(m,int(c.k,0,15,0),'');o.root.add(o.car);o.carM=m}}
  const handle=(key,list,fn)=>{if(!Array.isArray(list))return;for(const e of list.slice(-8)){if(!e||typeof e!=='object')continue;const id=str(e.id,24);if(!id||o.seen[key+id])continue;o.seen[key+id]=1;if(!o.first)fn(e)}};
@@ -72,7 +73,7 @@ function announce(t,by){const el=$('ann');el.innerHTML='';el.append(document.cre
 /* ---------- Présence ---------- */
 function pres(){if(!ROOM||mode!=='game'||!S)return;const V=S.veh;
  const o={v:2,n:S.mask?'Individu masqué':myName(),a:S.a,u:duty?1:0,x:+(V?V.x:P.x).toFixed(2),z:+(V?V.z:P.z).toFixed(2),r:+(V?V.r:P.r).toFixed(2),mv:P.spd>5?2:P.spd>0?1:0,w:wanted,j:S.job,hu:P.hands?1:0,cm:coma>0?1:0,
-  c:V?{m:V.m.id,k:V.col}:null,m:S.out||null,vq:S.vq||null,tw:S.twOut||null,cf:S.cfOut||null,g:S.gOut||null,ac:S.ac||null,tk:pttHeld||'',tf:S.radio.f,rg:VRANGE,hs:P.house?P.house.id:'',wp:P.weapon||'',am:AIM?1:0,sh:S.shots||0,hit:S.hitOut||null,rd:P.ride?{p:P.ride.peer,s:P.ride.seat}:null,cr:ACT&&ACT.crouch?1:0,ap:ACT&&ACT.pose||'',tl:P.handId||''};
+  c:V?{m:V.m.id,k:V.col}:null,m:S.out||null,vq:S.vq||null,tw:S.twOut||null,cf:S.cfOut||null,g:S.gOut||null,ac:S.ac||null,tk:pttHeld||'',tf:S.radio.f,rg:VRANGE,hs:P.house?P.house.id:'',wp:P.weapon||'',am:AIM?1:0,sh:S.shots||0,hit:S.hitOut||null,rd:P.ride?{p:P.ride.peer,s:P.ride.seat}:null,cr:ACT&&ACT.crouch?1:0,ap:ACT&&ACT.pose||'',tl:P.handId||'',dr:MYDROPS.map(d=>[d.id,d.i,d.n,d.x,d.z,Math.max(0,Math.round((d.exp-Date.now())/1000))]),pk:S.pk||[]};
  if(NETMODE==='p2p'){o.id=MYUID||'';P2P.tick++;if(P2P.tick%30===0){const g=Object.values(GRANT).map(x=>x.g).slice(0,40);if(g.length)o.gr=g}}
  ROOM.presence(o).catch(()=>{})}
 /* ---------- Connexions ---------- */

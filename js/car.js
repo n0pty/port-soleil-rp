@@ -1,6 +1,8 @@
 /* ===== Véhicules : carrosseries extrudées, vitres, jantes, phares, plaques ===== */
 const CARMATS=[];
 const HEADM=new T.MeshStandardMaterial({color:0xf4f6ff,emissive:0xfff4d6,emissiveIntensity:.2,roughness:.1,metalness:.3});
+const CARGLOW={h:new T.SpriteMaterial({color:0xfff2d0,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}),t:new T.SpriteMaterial({color:0xff2020,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false})};
+const glowSpr=(m,s)=>{const o=new T.Sprite(m);o.scale.set(s,s,1);return o};
 const TAILM=new T.MeshStandardMaterial({color:0x8a0d10,emissive:0xff1a1a,emissiveIntensity:.25,roughness:.3});
 const GLASS=new T.MeshStandardMaterial({color:0x0b1118,roughness:.05,metalness:.9,envMapIntensity:1.2});
 const TIRE=new T.MeshStandardMaterial({color:0x111111,roughness:.92});
@@ -36,8 +38,8 @@ function buildCar(m,ci,pl){const g=new T.Group(),wheels=[],steer=[],bar=[];
   const sk=new T.Mesh(BOXG,TRIM);sk.scale.set(.04,.06,b.l*.55);sk.position.set(s*(W/2-.02),b.y0+.08,0);g.add(sk);
   for(const z of[b.ws-.1,(b.rf+b.rr)/2+.05]){const ln=new T.Mesh(BOXG,TRIM);ln.scale.set(.006,(b.hb-b.y0)*.62,.01);ln.position.set(s*(W/2-.03),b.y0+(b.hb-b.y0)*.48,z);g.add(ln)}
   const hd=new T.Mesh(BOXG,CHROME);hd.scale.set(.012,.025,.14);hd.position.set(s*(W/2-.02),b.hb-.13,(b.rf+b.rr)/2-.25);g.add(hd);
-  const hl=new T.Mesh(BOXG,HEADM);hl.scale.set(.34,.1,.06);hl.position.set(s*(W/2-.33),b.nose-.12,L-.03);g.add(hl);
-  const tl=new T.Mesh(BOXG,TAILM);tl.scale.set(.32,.11,.05);tl.position.set(s*(W/2-.3),b.tail-.24,-L+.01);g.add(tl)});
+  const hl=new T.Mesh(BOXG,HEADM);hl.scale.set(.34,.1,.06);hl.position.set(s*(W/2-.33),b.nose-.12,L-.03);g.add(hl);const hg=glowSpr(CARGLOW.h,1.5);hg.position.set(s*(W/2-.33),b.nose-.12,L+.12);g.add(hg);
+  const tl=new T.Mesh(BOXG,TAILM);tl.scale.set(.32,.11,.05);tl.position.set(s*(W/2-.3),b.tail-.24,-L+.01);g.add(tl);const tg=glowSpr(CARGLOW.t,.9);tg.position.set(s*(W/2-.3),b.tail-.24,-L-.1);g.add(tg)});
  const gr=new T.Mesh(BOXG,TRIM);gr.scale.set(W*.4,.14,.04);gr.position.set(0,b.nose-.2,L);g.add(gr);
  const bf=new T.Mesh(BOXG,TRIM);bf.scale.set(W-.12,.12,.12);bf.position.set(0,b.y0+.1,L-.02);g.add(bf);
  const bb=new T.Mesh(BOXG,TRIM);bb.scale.set(W-.12,.12,.12);bb.position.set(0,b.y0+.1,-L+.02);g.add(bb);

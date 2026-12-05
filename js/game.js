@@ -79,7 +79,7 @@ const FARMS={
  fish:{tool:'canne',dur:()=>rand(6,13),pose:'fish',label:'Pêche en cours',ok:()=>MK.some(m=>m.t==='fish'&&Math.hypot(m.x-P.x,m.z-P.z)<2.6),loot:()=>{const r=Math.random();return r<.08?[['thon',1]]:r<.38?[['loup',1]]:r<.88?[['sardine',ri(1,3)]]:[]}},
  wood:{tool:'hache',dur:5,pose:'chop',label:'Coupe du bois',ok:()=>!!nearTree(),loot:()=>[['buche',ri(1,2)]]},
  mine:{tool:'pioche',dur:6,pose:'chop',label:'Minage',ok:()=>!!nearRock(),loot:()=>{const r=Math.random();return r<.03?[['pepite',1]]:r<.2?[['cuivre',1]]:r<.5?[['fer',1]]:[['pierre',ri(1,3)]]}}};
-function startFarm(k){const f=FARMS[k];if(f.tool&&!has(f.tool)){notify(`Il vous faut : ${ITEMS[f.tool].n} (quincaillerie).`,'bad');return}const hx=P.x,hz=P.z;P.autoH=null;P.hands=false;AIM=false;
+function startFarm(k){const f=FARMS[k];if(f.tool&&!has(f.tool)){notify(`Il vous faut : ${ITEMS[f.tool].n} (quincaillerie).`,'bad');return}if(k==='fish'){P.r=Math.PI/2;CY=P.r}const hx=P.x,hz=P.z;P.autoH=null;P.hands=false;AIM=false;
  ACT={t:0,dur:typeof f.dur==='function'?f.dur():f.dur,crouch:f.pose==='crouch'?1:0,pose:f.pose,tool:f.tool,label:f.label+' (bougez pour arrêter)',cond:()=>!S.veh&&f.ok()&&Math.hypot(P.x-hx,P.z-hz)<.3,fail:'Activité arrêtée.',
   done:()=>{const got=[];for(const[id,n]of f.loot()){const a=cAdd(S.inv,id,n);if(!a){notify('Vos poches sont pleines.','bad');return}got.push(a+' × '+ITEMS[id].n)}notify(got.length?'+ '+got.join(', '):'Rien cette fois…',got.length?'ok':'');if(f.risk&&Math.random()<f.risk)addWanted(1,f.riskMsg);save();P.autoH={k,x:hx,z:hz,t:.8}}}}
 function harvest(){startFarm('coca')}
@@ -94,7 +94,7 @@ function newJobTask(){JOBT=null;if(!S||mode!=='game')return;const j=S.job;
 function showJobStep(){if(!JOBT){if(S&&S.job!=='livreur')delivMk.visible=false;return}const st=JOBT.steps[JOBT.i];delivMk.position.set(st.x,st.out?slabY(st.x,st.z):0,st.z);delivMk.visible=true;if(st.out)WP={x:st.x,z:st.z,l:st.l}}
 function doJobStep(){const st=JOBT.steps[JOBT.i],hx=P.x,hz=P.z;ACT={t:0,dur:st.dur,pose:st.pose,crouch:st.pose==='crouch'?1:0,label:st.l,cond:()=>!S.veh&&Math.hypot(P.x-hx,P.z-hz)<.4,fail:'Tâche interrompue.',
  done:()=>{if(!JOBT)return;JOBT.i++;if(JOBT.i>=JOBT.steps.length){S.cash+=JOBT.pay;notify(`Tâche terminée : +${fmt(JOBT.pay)}`,'ok');JOBT=null;delivMk.visible=false;save();setTimeout(newJobTask,1200)}else showJobStep()}}}
-const DPRICE=()=>({coca:NIGHT>.5?110:85,montre:NIGHT>.5?520:450,bijoux:NIGHT>.5?340:300});
+const DPRICE=()=>({diamant:NIGHT>.5?2400:2000,coca:NIGHT>.5?110:85,montre:NIGHT>.5?520:450,bijoux:NIGHT>.5?340:300});
 function sellCoca(){const pr=DPRICE();let any=0;for(const id in pr)any+=cCount(S.inv,id);if(!any)return;closeModal();
  ACT={t:0,dur:6,label:'Transaction en cours…',cond:()=>!S.veh&&Math.hypot(DEALER.x-P.x,DEALER.z-P.z)<5,fail:'Le revendeur s’est méfié.',done:()=>{let tot=0;for(const id in pr){const k=cRemove(S.inv,id,1e9);tot+=k*pr[id]}cAdd(S.inv,'sale',tot);notify(`Vendu pour ${fmt(tot)} d’argent sale.`,'ok');if(Math.random()<(NIGHT>.5?.15:.3))addWanted(1,'Une patrouille vous a repéré !');save()}}}
 function launder(){const d=cCount(S.inv,'sale');if(!d)return;closeModal();const p=PLACE.lav;
@@ -102,6 +102,7 @@ function launder(){const d=cCount(S.inv,'sale');if(!d)return;closeModal();const 
 /* ---------- Interactions ---------- */
 function interactScan(){NEAR=null;PROMPT='';if(jail>0||coma>0||HACK)return;
  if(S.veh||P.ride){PROMPT=`<kbd>${esc(keyLabel(KB('veh')))}</kbd>Descendre du véhicule`;return}
+ {const d=nearDrop();if(d){NEAR={k:'pick',d};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>Ramasser : ${d.n} × ${esc(ITEMS[d.i].n)}`;return}}
  for(const m of MK){if(Math.hypot(m.x-P.x,m.z-P.z)<2.2&&Math.abs((m.g.position.y||0)-(P.house?0:.25))<1){NEAR={k:'mk',m};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>`+esc(m.l);break}}
  if(!NEAR&&MISSION&&Math.hypot(MISSION.x-P.x,MISSION.z-P.z)<2.5){NEAR={k:'deliv'};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>Livrer le colis`}
  if(JOBT&&!ACT){const st=JOBT.steps[JOBT.i];if(!!st.out===!P.house&&Math.hypot(st.x-P.x,st.z-P.z)<2.2){NEAR={k:'job'};PROMPT=`<kbd>${esc(keyLabel(KB('interact')))}</kbd>`+esc(st.l)}}
@@ -110,9 +111,9 @@ function interactScan(){NEAR=null;PROMPT='';if(jail>0||coma>0||HACK)return;
  if(!NEAR){const v=nearVeh(3.8);if(v){if(v.kind==='own'){NEAR={k:'trunk',v};PROMPT=`<kbd>${esc(keyLabel(KB('veh')))}</kbd>Monter &nbsp; <kbd>${esc(keyLabel(KB('interact')))}</kbd>Coffre`}else PROMPT=`<kbd>${esc(keyLabel(KB('veh')))}</kbd>`+(v.kind==='stolen'?'Monter dans le véhicule':v.kind==='parked'?(v.m.svc?'Crocheter la voiture de police':'Crocheter la serrure'):v.kind==='police'?'Voler la voiture de police':'Voler le véhicule')}}
  const pcar=nearPeerCar(4);if(pcar&&!PROMPT)PROMPT=`<kbd>${esc(keyLabel(KB('veh')))}</kbd>Monter en passager (${esc(pcar.name)})`;
  const pe=nearPeer(3.2);if(pe)PROMPT+=(PROMPT?'&nbsp;&nbsp;&nbsp;':'')+`<kbd>${esc(keyLabel(KB('player')))}</kbd>`+esc(pe.name)}
-function doE(){if(!NEAR)return;if(NEAR.k==='job')return doJobStep();if(NEAR.k==='farm')return startFarm(NEAR.f);if(NEAR.k==='deliv')return deliver();if(NEAR.k==='field')return harvest();if(NEAR.k==='trunk')return openInv(trunkOf(NEAR.v),'Coffre · '+NEAR.v.m.n);const m=NEAR.m;
+function doE(){if(!NEAR)return;if(NEAR.k==='pick')return pickDrop(NEAR.d);if(NEAR.k==='job')return doJobStep();if(NEAR.k==='farm')return startFarm(NEAR.f);if(NEAR.k==='deliv')return deliver();if(NEAR.k==='field')return harvest();if(NEAR.k==='trunk')return openInv(trunkOf(NEAR.v),'Coffre · '+NEAR.v.m.n);const m=NEAR.m;
  if(m.fake===1){notify('Les machines sont en panne. Le gérant fait signe de passer par derrière.');return}if(m.fake===2){notify('« Propriété privée, défense d’entrer. » Les plants s’étendent derrière le panneau.');return}
- const f={fish:()=>startFarm('fish'),fishsell:()=>sellModal('fishsell'),sawmill:()=>sellModal('sawmill'),foundry:()=>sellModal('foundry'),dump:()=>notify(S.job==='eboueur'?'Videz d’abord les poubelles indiquées par le GPS.':'Déchetterie municipale : réservée aux éboueurs (Pôle Emploi).'),shop:()=>shopModal(m.shopk||'sup'),hard:()=>shopModal('hard'),rob:()=>robStore(m),atm:atmModal,vault:()=>robBank(m),conc:dealerModal,duty:dutyToggle,heal:healModal,job:jobModal,cloth:()=>openCreator(true),
+ const f={fish:()=>startFarm('fish'),fishsell:()=>sellModal('fishsell'),sawmill:()=>sellModal('sawmill'),foundry:()=>sellModal('foundry'),dump:()=>notify(S.job==='eboueur'?'Videz d’abord les poubelles indiquées par le GPS.':'Déchetterie municipale : réservée aux éboueurs (Pôle Emploi).'),shop:()=>shopModal(m.shopk||'sup'),hard:()=>shopModal('hard'),rob:()=>robStore(m),smash:()=>smashCase(m),atm:atmModal,vault:()=>robBank(m),conc:dealerModal,duty:dutyToggle,heal:healModal,job:jobModal,cloth:()=>openCreator(true),
   house:()=>houseModal(m.h),enter:()=>enterRoom(m.room),armshop:()=>shopModal('arm'),cont:()=>openContainer(m),stash:()=>openInv(stashOf(m.h),'Coffre · '+m.h.n),wardrobe:()=>openCreator('free'),exit:exitHouse,laund:launderModal,dealer:dealerSellModal}[m.t];if(f)f()}
 function doF(){if(jail>0||coma>0)return;if(P.ride){const o=PEERS.get(P.ride.peer);P.ride=null;P.mesh.visible=true;if(o){P.x=o.x+Math.cos(o.r)*2.2;P.z=o.z-Math.sin(o.r)*2.2}collide(P,.4);P.y=slabY(P.x,P.z);return}if(S.veh)return exitVeh();
  const pc=nearPeerCar(4),v0=nearVeh(3.8);if(pc&&(!v0||Math.hypot(pc.x-P.x,pc.z-P.z)<Math.hypot(v0.x-P.x,v0.z-P.z))){const s=seatTaken(pc);if(!s){notify('Plus de place dans ce véhicule.','bad');return}P.ride={peer:pc.peer,seat:s};AIM=false;P.mesh.visible=!!(pc.carM&&pc.carM.moto);notify('Passager · '+pc.name+' conduit. '+keyLabel(KB('veh'))+' pour descendre.');return}
@@ -128,6 +129,11 @@ function doG(){const o=nearPeer(3.5);if(!o){notify('Aucun joueur à proximité.'
  (duty?`<div class="row"><div class="g"><b>Passer les menottes</b><small>${o.w?'Recherché : '+'★'.repeat(o.w):o.hu?'Mains levées':'Ni recherché ni mains levées'}</small></div><button class="btn" data-act="cuff" data-v="${esc(o.peer)}" ${o.w?'':'disabled'}>Menotter</button></div>`:''))}
 function robStore(m){if(duty){notify('Vous êtes en service.','bad');return}if(!P.weapon){notify('Il vous faut une arme en main pour braquer (équipez-la depuis l’inventaire ou les touches 1 à 5).','bad');return}const rm=m.room;const k=m.p.id,c=S.cool[k]||0;if(c>Date.now()){notify(`La caisse est vide. Revenez dans ${Math.ceil((c-Date.now())/60000)} min.`);return}
  setWanted(2,'Alarme silencieuse déclenchée !');if(rm)rm.scared=1;ACT={t:0,dur:28,label:'Braquage de la caisse : tenez le vendeur en joue',cond:()=>!S.veh&&jail<=0&&coma<=0&&Math.hypot(m.x-P.x,m.z-P.z)<4.5,fail:'Braquage avorté.',done:()=>{if(rm)rm.scared=0;const g=ri(700,1600);cAdd(S.inv,'sale',g);S.cool[k]=Date.now()+5*60e3;notify(`Butin : ${fmt(g)} d’argent sale !`,'ok');save()}}}
+function smashCase(m){if(duty){notify('Vous êtes en service.','bad');return}if(!P.weapon){notify('Il vous faut une arme en main pour casser la vitrine.','bad');return}
+ const r=m.room,c=r.cases[m.ci],k='vit'+c.i;if((S.cool[k]||0)>Date.now()){notify('Cette vitrine est déjà vide.');return}
+ if(wanted<3)setWanted(3,'Alarme de la bijouterie ! La police arrive.');const hx=P.x,hz=P.z;
+ ACT={t:0,dur:3.5,pose:'chop',label:'Vous cassez la vitrine…',cond:()=>!S.veh&&jail<=0&&coma<=0&&Math.hypot(P.x-hx,P.z-hz)<.5,fail:'Vous avez lâché la vitrine.',
+  done:()=>{const u=Math.random(),[id,n]=u<.12?['diamant',1]:u<.45?['montre',ri(1,2)]:['bijoux',ri(2,4)],a=cAdd(S.inv,id,n);if(!a){notify('Vos poches sont pleines.','bad');return}S.cool[k]=Date.now()+12*60e3;jewelSync(r);notify(`+ ${a} × ${ITEMS[id].n}. Revendez au revendeur des docks.`,'ok');save()}}}
 function robBank(m){if(duty){notify('Vous êtes en service.','bad');return}const c=S.cool.bank||0;if(c>Date.now()){notify(`Le coffre a été vidé. Réouverture dans ${Math.ceil((c-Date.now())/60000)} min.`);return}
  if(!P.weapon){notify('Il vous faut une arme en main pour braquer la banque.','bad');return}
  if(!has('perceuse')){notify('Il vous faut une perceuse thermique (quincaillerie).','bad');return}
@@ -273,7 +279,7 @@ function timers(dt){if(ACT){if(!ACT.cond()){notify(ACT.fail||'Action annulée.',
  if(jail>0){const j=PLACE.pol.jail;jail-=dt;P.x=j.x;P.z=j.z;if(jail<=0){jail=0;P.z=j.z+5;notify('Vous êtes libéré. Tenez-vous à carreau.','ok')}}
  if(coma>0){coma-=dt;if(coma<=0){coma=0;respawnHosp()}}
  if(P.autoH&&!ACT){if(S.veh||Math.hypot(P.x-P.autoH.x,P.z-P.autoH.z)>.3)P.autoH=null;else if((P.autoH.t-=dt)<=0)startFarm(P.autoH.k)}
- syncHand();
+ syncHand();fishFx();groundFrame(dt);
  if(P.animT>0)P.animT-=dt;if(P.cd>0)P.cd-=dt;if(P.swing>0)P.swing-=dt;if(P.weapon&&!has(P.weapon))equip(null);if(S.veh&&AIM)AIM=false;
  if(WP&&!MISSION&&!P.house&&Math.hypot(WP.x-P.x,WP.z-P.z)<12){WP=null;notify('Vous êtes arrivé.')}}
 function dayFrame(){const h=(GT/60)%24,day=clamp(Math.sin((h-6)/12*Math.PI)*1.6+.2,0,1);NIGHT=1-day;
@@ -281,7 +287,7 @@ function dayFrame(){const h=(GT/60)%24,day=clamp(Math.sin((h-6)/12*Math.PI)*1.6+
  skyU.top.value.set(0x050a18).lerp(new T.Color(0x3f7fd6),day);skyU.hor.value.set(0x16223a).lerp(new T.Color(0xc4dcef),day).lerp(duskC,dusk*1.6);scene.fog.color.copy(skyU.hor.value);
  const sa=(h-6)/12*Math.PI;skyU.sun.value.set(Math.cos(sa)*.8,Math.sin(sa),.35);skyDome.position.copy(cam.position);for(const c of CLOUDS){c.position.x+=.02;if(c.position.x>1000)c.position.x=-1000;c.material.opacity=.35+day*.65}
  hemi.intensity=.22+.62*day;sun.intensity=.06+.95*day;
- if(Math.abs(NIGHT-lastN)>.02){lastN=NIGHT;for(const m of bmats)m.emissiveIntensity=NIGHT*.95;bulbM.emissiveIntensity=NIGHT*1.3;winM.emissiveIntensity=NIGHT*.9;HEADM.emissiveIntensity=.2+NIGHT*2.2;TAILM.emissiveIntensity=.25+NIGHT*1.4;for(const m of CARMATS)m.envMapIntensity=.25+day*.85;GLASS.envMapIntensity=.3+day*1}}
+ if(Math.abs(NIGHT-lastN)>.02){lastN=NIGHT;for(const m of bmats)m.emissiveIntensity=NIGHT*.95;bulbM.emissiveIntensity=NIGHT*1.3;winM.emissiveIntensity=NIGHT*.9;HEADM.emissiveIntensity=.2+NIGHT*2.2;TAILM.emissiveIntensity=.25+NIGHT*1.4;for(const m of CARMATS)m.envMapIntensity=.25+day*.85;GLASS.envMapIntensity=.3+day*1;glowFrame(NIGHT)}}
 const camT=new T.Vector3();
 function camFrame(dt,t){
  if(mode==='splash'||mode==='kicked'){const a=t*.00004;cam.position.set(Math.sin(a)*260,110,Math.cos(a)*260);cam.lookAt(0,10,0);return}
@@ -352,7 +358,7 @@ addEventListener('beforeunload',save);
 let AIM=false,LOCKED=false,wantUnlock=false,lastLockLoss=0,lastShotRep=0;
 function equip(id){P.weapon=id&&ITEMS[id]&&ITEMS[id].wep&&has(id)?id:null;syncHand();
  if(P.weapon&&P.mesh){notify(ITEMS[P.weapon].n+' en main'+(ITEMS[P.weapon].wep.t==='gun'?' · clic droit pour viser, clic gauche pour tirer':' · clic gauche pour frapper'))}if(!P.weapon)AIM=false}
-function enterRoom(r){if(!r)return;buildRoom(r);if(S.veh)exitVeh();P.house=r;P.x=r.spawn.x;P.z=r.spawn.z;P.r=r.spawn.r;P.y=0;CY=P.r;closeModal();if((S.job==='burger'&&r.kind==='burger')||(S.job==='bar'&&r.kind==='bar')){notify('Vous prenez votre poste. Suivez le marqueur jaune.','ok');newJobTask()}}
+function enterRoom(r){if(!r)return;buildRoom(r);if(S.veh)exitVeh();P.house=r;P.x=r.spawn.x;P.z=r.spawn.z;P.r=r.spawn.r;P.y=0;CY=P.r;closeModal();jewelSync(r);if((S.job==='burger'&&r.kind==='burger')||(S.job==='bar'&&r.kind==='bar')){notify('Vous prenez votre poste. Suivez le marqueur jaune.','ok');newJobTask()}}
 /* ---- Sons et effets ---- */
 let NOISE=null;
 function gunSound(vol,big){if(!AC)return;try{if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate*.35,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
@@ -436,3 +442,30 @@ function enableTouch(){if(enableTouch.done)return;enableTouch.done=1;TOUCH=true;
 if(TOUCH)enableTouch();
 // shortcut: some tablets report a mouse-like pointer, so the first real touch turns the touch controls on
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')enableTouch()},true);
+
+/* ---- Flotteur de pêche ---- */
+const BOB=new T.Group();{const a=new T.Mesh(new T.SphereGeometry(.09,10,8),new T.MeshStandardMaterial({color:0xe23a3a,roughness:.4}));const b=new T.Mesh(new T.SphereGeometry(.07,10,8),new T.MeshStandardMaterial({color:0xffffff}));b.position.y=.07;BOB.add(a,b)}BOB.visible=false;scene.add(BOB);
+const LINEG=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),LINE=new T.Line(LINEG,new T.LineBasicMaterial({color:0xeeeeee,transparent:true,opacity:.7}));LINE.visible=false;LINE.frustumCulled=false;scene.add(LINE);const _tip=new T.Vector3();
+function fishFx(){const on=!!(ACT&&ACT.pose==='fish'&&P.wmesh);BOB.visible=LINE.visible=on;if(!on)return;const t=performance.now()/1000,bite=ACT.dur-ACT.t<1.3;
+ BOB.position.set(P.x+Math.sin(P.r)*7.5,-.3+(bite?-.12+Math.sin(t*25)*.05:Math.sin(t*2.6)*.03),P.z+Math.cos(P.r)*7.5);
+ P.wmesh.localToWorld(_tip.set(0,-2.0,.52));const p=LINEG.attributes.position;p.setXYZ(0,_tip.x,_tip.y,_tip.z);p.setXYZ(1,BOB.position.x,BOB.position.y+.05,BOB.position.z);p.needsUpdate=true}
+
+/* ---- Objets jetés au sol (5 min puis disparition) ---- */
+// shortcut: drops live in the dropper's presence, so they vanish if that player leaves; a server-side store would keep them
+const DROP_TTL=5*60e3,MYDROPS=[],PICKED=new Set(),GMESH=new Map();
+function throwSlot(c,k,q){const s=c.slots[k];if(!s||c!==S.inv)return;if(S.veh){notify('Descendez du véhicule pour jeter un objet.','bad');return}if(MYDROPS.length>=25){notify('Trop d’objets au sol, ramassez-en d’abord.','bad');return}
+ const n=q>0?Math.min(q,s.n):s.n,id=s.i;cRemove(S.inv,id,n);if(P.weapon&&!has(P.weapon))equip(null);
+ const x=P.x+Math.sin(P.r)*.9+rand(-.2,.2),z=P.z+Math.cos(P.r)*.9+rand(-.2,.2);MYDROPS.push({id:uid(),i:id,n,x:+x.toFixed(2),z:+z.toFixed(2),exp:Date.now()+DROP_TTL});
+ notify(`Vous jetez ${n} × ${ITEMS[id].n} au sol. Il disparaîtra dans 5 minutes si personne ne le ramasse.`);renderInv();save()}
+function allDrops(){const now=Date.now(),out=[],taken=new Set(PICKED);PEERS.forEach(o=>{for(const k of o.pk||[])taken.add(k)});
+ for(let i=MYDROPS.length-1;i>=0;i--){const d=MYDROPS[i];if(d.exp<now||taken.has(ME+':'+d.id))MYDROPS.splice(i,1)}
+ for(const d of MYDROPS)out.push({...d,key:ME+':'+d.id,own:1});
+ PEERS.forEach(o=>{for(const d of o.dr||[]){const key=o.peer+':'+d.id;if(d.exp>now&&!taken.has(key))out.push({...d,key})}});return out}
+function nearDrop(){let best=null,bd=1.7;for(const d of allDrops()){const dd=Math.hypot(d.x-P.x,d.z-P.z);if(dd<bd){bd=dd;best=d}}return best}
+function pickDrop(d){const a=cAdd(S.inv,d.i,d.n);if(!a){notify('Vos poches sont pleines.','bad');return}
+ if(d.own){const m=MYDROPS.find(x=>x.id===d.id);if(m){m.n-=a;if(m.n<=0)MYDROPS.splice(MYDROPS.indexOf(m),1)}}else{PICKED.add(d.key);S.pk=[...(S.pk||[]),d.key].slice(-30)}
+ notify(`Ramassé : ${a} × ${ITEMS[d.i].n}`,'ok');renderInv();save()}
+let gT=0;function groundFrame(dt){if((gT-=dt)>0)return;gT=.25;const live=new Set();
+ for(const d of allDrops()){const k=d.key+'|'+d.n;live.add(k);if(!GMESH.has(k)){const g=new T.Group();const bxm=bx(.42,.3,.32,'#9a7448',0,.15,0);bxm.castShadow=true;g.add(bxm);g.add(bx(.44,.04,.06,'#d9c9a0',0,.31,0));
+   const lb=textSprite(`${d.n} × ${ITEMS[d.i].n}`,{sx:1.6,size:40});lb.position.y=.75;g.add(lb);g.position.set(d.x,slabY(d.x,d.z),d.z);g.rotation.y=rand(0,6);scene.add(g);GMESH.set(k,g)}}
+ GMESH.forEach((g,k)=>{if(!live.has(k)){scene.remove(g);GMESH.delete(k)}})}
